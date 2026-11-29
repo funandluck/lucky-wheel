@@ -402,8 +402,8 @@ const mod = (a, m) => ((a % m) + m) % m;
 
 /* ---------------- DRAW (the wheel of one prize) ---------------- */
 function DrawView(wid) {
-  let el, cvs, ctx, off, offKey = "", raf = 0, tick = 0, lastIdx = -1, entries = [], colors = {}, mounted = false;
-  const SIZE = 1000;
+  let labels = [], labelFont = "", el, cvs, ctx, off, offKey = "", raf = 0, tick = 0, lastIdx = -1, entries = [], colors = {}, mounted = false;
+  const SIZE = 1400;
   const drawOf = () => W(wid)?.draw || null;
 
   function buildOff() {
@@ -417,21 +417,27 @@ function DrawView(wid) {
     c.beginPath(); c.arc(0, 0, R + 12, 0, TAU); c.fillStyle = "#ffc83d"; c.fill();
     c.beginPath(); c.arc(0, 0, R + 4, 0, TAU); c.fillStyle = "#2a1300"; c.fill();
     if (!N) { c.beginPath(); c.arc(0, 0, R, 0, TAU); c.fillStyle = "#2e1d66"; c.fill(); c.fillStyle = "#b7aad8"; c.font = "bold 40px system-ui"; c.textAlign = "center"; c.fillText("No numbers yet", 0, -120); return; }
-    const seg = TAU / N;
+    const seg = TAU / N, numOnly = N > 40;
+    // labels are drawn every frame in paint(), so they can always be upright on screen
+    const fs = numOnly ? Math.max(16, Math.min(46, seg * R * 0.62)) : Math.max(16, Math.min(40, seg * R * 0.5));
+    labelFont = `${numOnly ? 900 : 800} ${fs}px system-ui, sans-serif`;
+    c.font = labelFont;
+    labels = entries.map((e) => {
+      if (numOnly) return String(e.n);
+      const maxW = R * 0.62, tail = `  ${e.n}`; let nm = String(e.name || ""), label = nm + tail;
+      while (c.measureText(label).width > maxW && nm.length > 1) { nm = nm.slice(0, -1); label = nm.trimEnd() + "…" + tail; }
+      return label;
+    });
     for (let i = 0; i < N; i++) {
       const a0 = -Math.PI / 2 + i * seg, a1 = a0 + seg;
       c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, R, a0, a1); c.closePath();
       c.fillStyle = colors[who(entries[i].name)]; c.fill();
-      if (N <= 120) { c.strokeStyle = "rgba(255,255,255,.55)"; c.lineWidth = N > 60 ? 1.2 : 2.5; c.stroke(); }
-      // label along the radius
-      c.save(); c.rotate(a0 + seg / 2);
-      const fs = Math.max(11, Math.min(40, seg * R * 0.62));
-      c.font = `800 ${fs}px system-ui, sans-serif`; c.textAlign = "right"; c.textBaseline = "middle";
-      c.fillStyle = "#fff"; c.shadowColor = "rgba(0,0,0,.55)"; c.shadowBlur = 4;
-      const maxW = R * 0.66, tail = `  #${entries[i].n}`; let nm = String(entries[i].name || ""), label = nm + tail;
-      while (c.measureText(label).width > maxW && nm.length > 1) { nm = nm.slice(0, -1); label = nm.trimEnd() + "…" + tail; }
-      c.fillText(label, R - 16, 0); c.restore();
+      // every other slice a little lighter, so neighbours with the same colour stay apart
+      if (i % 2) { c.fillStyle = "rgba(255,255,255,.16)"; c.fill(); } else { c.fillStyle = "rgba(0,0,0,.10)"; c.fill(); }
+      c.strokeStyle = "rgba(255,255,255,.85)"; c.lineWidth = N > 60 ? 2 : 3; c.stroke();
     }
+    // pegs on the rim at every slice edge
+    if (N <= 100) for (let i = 0; i < N; i++) { const a = -Math.PI / 2 + i * seg; c.beginPath(); c.arc(Math.cos(a) * (R - 2), Math.sin(a) * (R - 2), N > 60 ? 4 : 6, 0, TAU); c.fillStyle = "#ffe7a3"; c.fill(); }
     // inner ring
     c.beginPath(); c.arc(0, 0, R * 0.18, 0, TAU); c.fillStyle = "rgba(0,0,0,.25)"; c.fill();
   }
@@ -439,13 +445,42 @@ function DrawView(wid) {
   function paint(rot, winIdx) {
     ctx.clearRect(0, 0, SIZE, SIZE);
     ctx.save(); ctx.translate(SIZE / 2, SIZE / 2); ctx.rotate(rot); ctx.drawImage(off, -SIZE / 2, -SIZE / 2);
-    if (winIdx != null && entries.length) {
-      const seg = TAU / entries.length, a0 = -Math.PI / 2 + winIdx * seg, R = SIZE / 2 - 14;
+    const N = entries.length, R = SIZE / 2 - 14;
+    if (!N) { ctx.restore(); return; }
+    const seg = TAU / N;
+    if (winIdx != null) {
+      // dim every slice except the winner, so everyone sees exactly where it stopped
+      ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.fillStyle = "rgba(12,6,32,.62)"; ctx.fill();
+      const a0 = -Math.PI / 2 + winIdx * seg;
+      ctx.save(); ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, R, a0, a0 + seg); ctx.closePath(); ctx.clip();
+      ctx.drawImage(off, -SIZE / 2, -SIZE / 2); ctx.restore();
       ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, R, a0, a0 + seg); ctx.closePath();
-      ctx.lineWidth = 8; ctx.strokeStyle = "#fff"; ctx.shadowColor = "#ffc83d"; ctx.shadowBlur = 30; ctx.stroke();
+      ctx.lineWidth = 10; ctx.strokeStyle = "#fff"; ctx.shadowColor = "#ffc83d"; ctx.shadowBlur = 40; ctx.stroke(); ctx.shadowBlur = 0;
+    }
+    ctx.font = labelFont; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+    for (let i = 0; i < N; i++) {
+      const mid = -Math.PI / 2 + (i + 0.5) * seg, left = Math.cos(mid + rot) < 0;
+      ctx.save(); ctx.rotate(mid);
+      if (left) { ctx.rotate(Math.PI); ctx.textAlign = "left"; } else ctx.textAlign = "right";
+      const x = left ? -(R - 18) : R - 18;
+      ctx.globalAlpha = winIdx != null && i !== winIdx ? 0.35 : 1;
+      ctx.lineWidth = 5; ctx.strokeStyle = "rgba(20,8,40,.75)"; ctx.strokeText(labels[i], x, 0);
+      ctx.fillStyle = "#fff"; ctx.fillText(labels[i], x, 0);
+      ctx.restore();
+    }
+    if (winIdx != null) {
+      // the winning number again, big and gold, half-way in (the pointer covers the rim)
+      const mid = -Math.PI / 2 + (winIdx + 0.5) * seg, left = Math.cos(mid + rot) < 0, e = entries[winIdx];
+      ctx.save(); ctx.rotate(mid); if (left) ctx.rotate(Math.PI);
+      ctx.font = "900 64px system-ui, sans-serif"; ctx.textAlign = "center";
+      const x = (left ? -1 : 1) * R * 0.56;
+      ctx.lineWidth = 10; ctx.strokeStyle = "#1e1240"; ctx.strokeText("#" + e.n, x, 0);
+      ctx.fillStyle = "#ffc83d"; ctx.fillText("#" + e.n, x, 0);
+      ctx.restore();
     }
     ctx.restore();
   }
+
 
   const idxAt = (rot) => (entries.length ? Math.floor(mod(-rot, TAU) / (TAU / entries.length)) % entries.length : -1);
   function showNow(i, final) {
@@ -508,7 +543,7 @@ function DrawView(wid) {
     const b = $("#startBtn", el); if (b) b.disabled = true;
     const rnd = new Uint32Array(2); crypto.getRandomValues(rnd);
     const winnerIndex = rnd[0] % list.length;
-    const jitter = ((rnd[1] / 4294967295) - 0.5) * 0.7;
+    const jitter = ((rnd[1] / 4294967295) - 0.5) * 0.36; // stays well inside the winning slice
     const ents = list.map((d) => ({ n: d.n, name: d.name, uid: d.uid }));
     try {
       await api.startDraw(wid, { entries: ents, winnerIndex, winner: { n: ents[winnerIndex].n, name: ents[winnerIndex].name, uid: ents[winnerIndex].uid }, jitter, turns: 30, ...DEF_SPIN });
