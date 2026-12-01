@@ -1,6 +1,6 @@
 // Service worker: lets the site be installed as an app and open fast. Live data always comes from the network.
-const CACHE = "lucky-wheel-v11";
-const SHELL = ["./", "./index.html", "./styles.css", "./app.js", "./backend.js", "./config.js", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png"];
+const CACHE = "lucky-wheel-v12";
+const SHELL = ["./", "./index.html", "./styles.css", "./app.js", "./backend.js", "./config.js", "./manifest.webmanifest", "./icons/icon-192-santa.png", "./icons/icon-512-santa.png"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", (e) => {
@@ -15,7 +15,7 @@ self.addEventListener("push", (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (err) { d = { title: "Lucky Wheel", body: e.data ? e.data.text() : "" }; }
   e.waitUntil(self.registration.showNotification(d.title || "Lucky Wheel", {
-    body: d.body || "", icon: "icons/icon-192.png", badge: "icons/icon-192.png",
+    body: d.body || "", icon: "icons/icon-192-santa.png", badge: "icons/icon-192-santa.png",
     tag: d.tag || undefined, renotify: !!d.tag, data: { url: d.url || "./#/admin" }, vibrate: [120, 60, 120],
   }));
 });
