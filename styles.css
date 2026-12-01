@@ -247,3 +247,7 @@ th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: upp
 .sp-adm-img img { width: 100%; aspect-ratio: 1; border-radius: 14px; display: block; box-shadow: 0 0 0 2px rgba(255,200,61,.35); }
 .sp-name { padding: 8px 10px; font-size: 14px; border-radius: 10px; }
 .sp-x { position: absolute; top: -8px; right: -8px; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--bg); background: var(--red); color: #fff; font-weight: 900; cursor: pointer; line-height: 1; }
+
+/* Santa hat on the logo */
+.brand-dot { position: relative; }
+.santa-hat { position: absolute; width: 27px; height: 24px; right: -12px; top: -12px; transform: rotate(24deg); pointer-events: none; filter: drop-shadow(0 2px 2px rgba(0,0,0,.35)); }
