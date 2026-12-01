@@ -566,7 +566,7 @@ function DrawView(wid) {
     update() {
       const w = W(wid); if (!w) { mounted = false; return notFound(el); }
       if (!mounted) {
-        el.innerHTML = wheelTabs(w, "draw") + `<div id="spBar"></div><section class="card" style="text-align:center;padding-top:14px"><div class="small muted" id="wPrize"></div>
+        el.innerHTML = wheelTabs(w, "draw") + `<div id="spBar"></div><section class="card spin-card" style="text-align:center;padding-top:14px"><div class="small muted" id="wPrize"></div>
           <div class="now-name" id="nowName">&nbsp;</div>
           <div class="wheel-wrap"><div class="pointer"></div><canvas id="wheel" width="${SIZE}" height="${SIZE}"></canvas><div class="hub">★</div></div>
           <div class="draw-status" id="status"></div></section>
