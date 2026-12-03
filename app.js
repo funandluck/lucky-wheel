@@ -205,12 +205,19 @@ function setupInstall() {
     try { navigator.serviceWorker.register("sw.js").catch(() => {}); } catch (e) {}
   }
 }
-const installBtnHtml = () => (!isStandalone() && (deferredPrompt || isIOS()) ? `<button class="install" id="installBtn">Install</button>` : "");
+const isAndroid = () => /android/i.test(navigator.userAgent);
+const installBtnHtml = () => (!isStandalone() && (deferredPrompt || isIOS() || isAndroid()) ? `<button class="install" id="installBtn">Install</button>` : "");
 function bindInstall() {
   const b = $("#installBtn"); if (!b) return;
   b.onclick = async () => {
     if (deferredPrompt) { deferredPrompt.prompt(); await deferredPrompt.userChoice.catch(() => {}); deferredPrompt = null; renderNav(); return; }
-    modal(`<h3>Install the app</h3><ol class="steps"><li>Tap the <b>Share</b> button <span style="font-size:18px">⎙</span> in Safari.</li><li>Choose <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>. The app icon appears on your home screen.</li></ol><button class="btn gold block" data-close>Got it</button>`);
+    const ua = navigator.userAgent;
+    const steps = isIOS()
+      ? `<li>Tap the <b>Share</b> button <span style="font-size:18px">⎙</span> in Safari.</li><li>Choose <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>.</li>`
+      : /SamsungBrowser/i.test(ua)
+      ? `<li>Tap the menu <b>☰</b> at the bottom right.</li><li>Choose <b>Add page to</b> → <b>Home screen</b> (or <b>Add to Home screen</b>).</li><li>Tap <b>Add</b>.</li>`
+      : `<li>Tap the menu <b>⋮</b> at the top right.</li><li>Choose <b>Install app</b> or <b>Add to Home screen</b>.</li><li>Tap <b>Install</b> / <b>Add</b>.</li>`;
+    modal(`<h3>Install the app</h3><ol class="steps">${steps}</ol><p class="small muted" style="margin:0 0 12px">The app icon appears on your home screen.</p><button class="btn gold block" data-close>Got it</button>`);
   };
 }
 
@@ -541,12 +548,16 @@ function DrawView(wid) {
     const w = W(wid); const list = paid(w); if (!list.length) return;
     if (!(await askConfirm("Start the draw now? Everyone will see it live. This can't be undone.", { ok: "Start 🎡" }))) return;
     const b = $("#startBtn", el); if (b) b.disabled = true;
-    const rnd = new Uint32Array(2); crypto.getRandomValues(rnd);
-    const winnerIndex = rnd[0] % list.length;
-    const jitter = ((rnd[1] / 4294967295) - 0.5) * 0.36; // stays well inside the winning slice
+    // everything random: the stop point, how many turns, how long it runs fast and how long it slows down
+    const rnd = new Uint32Array(6); crypto.getRandomValues(rnd);
+    const u = (i) => rnd[i] / 4294967296;
+    const winnerIndex = Math.floor(u(0) * list.length);
+    const jitter = (u(1) - 0.5) * 0.4; // stays well inside the winning slice
+    const spin = { ramp: 500, cruise: Math.round(4800 + u(2) * 2200), decel: Math.round(3400 + u(3) * 1800) }; // about 9–11 s in total
+    const turns = 16 + Math.floor(u(4) * 9);
     const ents = list.map((d) => ({ n: d.n, name: d.name, uid: d.uid }));
     try {
-      await api.startDraw(wid, { entries: ents, winnerIndex, winner: { n: ents[winnerIndex].n, name: ents[winnerIndex].name, uid: ents[winnerIndex].uid }, jitter, turns: 30, ...DEF_SPIN });
+      await api.startDraw(wid, { entries: ents, winnerIndex, winner: { n: ents[winnerIndex].n, name: ents[winnerIndex].name, uid: ents[winnerIndex].uid }, jitter, turns, ...spin });
     } catch (e) { toast(e.message || "Couldn't start"); if (b) b.disabled = false; }
   }
 
