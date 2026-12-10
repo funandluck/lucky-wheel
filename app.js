@@ -580,7 +580,8 @@ function DrawView(wid) {
         el.innerHTML = wheelTabs(w, "draw") + `<div id="spBar"></div><section class="card spin-card" style="text-align:center;padding-top:14px"><div class="small muted" id="wPrize"></div>
           <div class="now-name" id="nowName">&nbsp;</div>
           <div class="wheel-wrap"><div class="pointer"></div><canvas id="wheel" width="${SIZE}" height="${SIZE}"></canvas><div class="hub">★</div></div>
-          <div class="draw-status" id="status"></div></section>
+          <div class="draw-status" id="status"></div>
+          <div class="fair-note" dir="rtl">🎯 <b>كيف بينختار الرابح؟</b><br>كل رقم مدفوع إلو نفس الحظ بالظبط. الرقم الرابح بيختارو الجهاز بشكل عشوائي كامل، وما حدا بيقدر يتحكّم فيه، ولا حتى نحنا. الأرقام الأولى والأخيرة متل اللي بالنص.</div></section>
           <section class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Players</h2><span class="small muted" id="pCount"></span></div><div class="spacer"></div><div class="players" id="players"></div></section>`;
         cvs = $("#wheel", el); ctx = cvs.getContext("2d"); offKey = ""; mounted = true;
       }
