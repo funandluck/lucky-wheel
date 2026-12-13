@@ -44,12 +44,20 @@ create table if not exists public.numbers (
   primary key (wheel_id, n)       -- one owner per number: first come, first served
 );
 create index if not exists requests_wheel_idx on public.requests(wheel_id);
+alter table public.wheels add column if not exists group_link text not null default '';
+alter table public.wheels add column if not exists sponsors jsonb not null default '[]'::jsonb;
+
+-- ---------- table access (RLS below decides which rows) ----------
+grant usage on schema public to anon, authenticated;
+grant select on public.wheels, public.numbers to anon, authenticated;
+grant select, insert, update, delete on public.wheels, public.numbers, public.requests to authenticated;
+grant select, insert, update, delete on public.wheels, public.numbers, public.requests to service_role;
 
 -- ---------- who is admin ----------
 create or replace function public.is_admin() returns boolean
 language sql stable as $$
   select coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false) = false
-     and lower(coalesce(auth.jwt() ->> 'email', '')) in ('maatouksemaan@gmail.com');
+     and lower(coalesce(auth.jwt() ->> 'email', '')) in ('admin@demo.com');
 $$;
 
 -- ---------- security (Row Level Security) ----------

@@ -1,0 +1,40 @@
+/* Wild Deuce · shared look: deep plum lounge, gold accent, coral for wins */
+:root{color-scheme:dark;--bg:#1c0a24;--panel:#341843;--ink:#fbf3ff;--mute:#c6b0d3;--gold:#ffc83d;--coral:#ff5d73;--card:#fffdf8;--red:#d92844;--blk:#1d1424;--ok:#3ddc84}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{min-height:100%}
+body{margin:0;background:radial-gradient(120% 70% at 50% 0%,#4a1d5e 0%,var(--bg) 60%) fixed,var(--bg);color:var(--ink);font:16px/1.5 Sora,system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+button:disabled{cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.coin{width:.95em;height:.95em;vertical-align:-.12em;margin-right:.3em;flex:none}
+h2{font:900 clamp(22px,5vw,30px)/1.1 Unbounded,sans-serif;margin:0}
+h3{font:700 18px/1.2 Unbounded,sans-serif;margin:8px 0 0}
+.hide{display:none!important}
+.wrap{max-width:760px;margin:0 auto;padding:14px 16px 24px;display:flex;flex-direction:column;gap:14px;min-height:100vh}
+.view{display:flex;flex-direction:column;gap:14px;flex:1}
+.top{display:flex;align-items:center;gap:12px}
+.logo{width:44px;height:44px;flex:none}
+.brand{flex:1}
+.brand b{display:block;font:900 20px/1.05 Unbounded,sans-serif}
+.brand small{color:var(--mute);font-size:13px}
+.btn{height:52px;border-radius:14px;background:linear-gradient(180deg,#ff7a8c,var(--coral));color:#fff;font:900 17px Unbounded,sans-serif;letter-spacing:.04em;box-shadow:0 6px 20px #ff5d7355,inset 0 1px 0 #fff5;padding:0 18px}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.55}
+.btn-sm{display:none;background:var(--gold);color:var(--blk);font-weight:800;font-size:14px;padding:0 14px;height:44px;border-radius:12px}
+.link{background:none;color:var(--mute);text-decoration:underline;min-height:40px;font-size:14px}
+.field{display:grid;gap:6px;font-size:14px;color:var(--mute);font-weight:600}
+input,select,textarea{font:16px Sora,sans-serif;color:var(--ink);background:#ffffff10;border:1px solid #ffffff26;border-radius:12px;padding:12px 14px;min-height:48px;width:100%}
+input::placeholder{color:#c6b0d380}
+.err{color:var(--coral);margin:0;min-height:1.2em;font-size:14px}
+.note{color:var(--mute);font-size:14px;margin:0}
+.panel-col{display:grid;gap:14px;max-width:520px;width:100%;margin:0 auto}
+.card-box{display:grid;gap:12px;background:#ffffff0a;border:1px solid #ffffff14;border-radius:18px;padding:16px}
+.step{color:var(--gold);font-weight:800}
+.foot{text-align:center;color:var(--mute);font-size:13px;margin:0}
+.toast{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top));transform:translate(-50%,-150%);background:var(--gold);color:var(--blk);font-weight:800;padding:12px 18px;border-radius:14px;max-width:calc(100vw - 32px);box-shadow:0 10px 30px #0008;transition:transform .3s;z-index:20;text-align:center}
+.toast.show{transform:translate(-50%,0)}
+.sheet{position:fixed;inset:auto 12px calc(12px + env(safe-area-inset-bottom));max-width:520px;margin:auto;background:var(--panel);border:1px solid var(--gold);border-radius:18px;padding:16px 18px;display:none;z-index:9;box-shadow:0 20px 60px #000a}
+.sheet.show{display:block}
+.sheet p{margin:0 0 10px}
+.sheet button{background:var(--gold);color:var(--blk);font-weight:800;border-radius:10px;padding:10px 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

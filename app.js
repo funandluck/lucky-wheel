@@ -3,7 +3,7 @@ import * as CFG from "./config.js";
 const SITE_NAME = CFG.SITE_NAME || "Lucky Wheel";
 
 /* ---------------- state & helpers ---------------- */
-const S = { user: undefined, wheels: [], wheelsLoaded: false, numbers: [], requests: [], selected: new Set(), selWheel: null, autoDrawDone: new Set(), shownWinnerFor: new Set() };
+const S = { user: undefined, pages: [], wheels: [], wheelsLoaded: false, numbers: [], requests: [], selected: new Set(), selWheel: null, autoDrawDone: new Set(), shownWinnerFor: new Set() };
 let api, view = null, routeName = "", routeId = null, reqUnsub = null;
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -130,6 +130,97 @@ function askConfirm(msg, { ok = "Yes", danger = false, typeText = "" } = {}) {
 
 
 
+/* ---------------- extra pages (game etc.) ---------------- */
+let pagesUnsub = null;
+function subPages() {
+  if (!api.onPages) return;
+  if (pagesUnsub) { try { pagesUnsub(); } catch (e) {} }
+  pagesUnsub = api.onPages((l) => {
+    S.pages = l.slice().sort((a, b) => (a.sort - b.sort) || (a.createdAt - b.createdAt));
+    const on = wheelsOn(), wasLive = routeName === "p" && routeId;
+    if (on !== wheelsWasOn) { wheelsWasOn = on; if (!isAdm()) return route(); }
+    if (!isAdm() && !on && ["home", "w", "draw", "closed"].includes(routeName)) return route(); // a page was turned on/off while the wheels are off
+    refresh();
+  });
+}
+const P = (id) => S.pages.find((x) => x.id === id);
+// the wheels themselves are a row in the same list (url "@wheels"): turning it OFF hides them from visitors
+const WHEELS_URL = "@wheels";
+const wheelsRow = () => S.pages.find((x) => x.url === WHEELS_URL);
+const wheelsOn = () => { const r = wheelsRow(); return !r || r.enabled; };
+const livePages = () => S.pages.filter((x) => x.enabled && x.url !== WHEELS_URL);
+let wheelsWasOn = true;
+// only web links or a path on this site (like "poker/")
+const safeUrl = (u) => { u = String(u || "").trim(); if (/^https?:\/\//i.test(u)) return u; if (/^[\w\-./]+$/.test(u) && !u.startsWith("//")) return u; return ""; };
+
+function PageView(pid) {
+  let el, shownUrl = null;
+  return {
+    mount(root) { el = root; },
+    update() {
+      const pg = P(pid);
+      if (!pg || (!pg.enabled && !isAdm())) {
+        shownUrl = null;
+        return setHtml(el, `<div class="card banner"><h2>This page is closed</h2><p class="muted">Come back later.</p>${wheelsOn() ? `<a class="btn gold" href="#/home">Wheels</a>` : ""}</div>`);
+      }
+      const url = safeUrl(pg.url);
+      if (url === shownUrl) return;
+      shownUrl = url; el.dataset.h = "";
+      el.innerHTML = `<div class="page-head"><h1 class="page-title">${esc(pg.icon)} ${esc(pg.title)}</h1>${!pg.enabled ? `<span class="chip">Off: only you can see it</span>` : ""}<a class="btn ghost sm" href="${esc(url)}" target="_blank" rel="noopener">Full screen ↗</a></div>
+        ${url ? `<iframe class="page-frame" src="${esc(url)}" title="${esc(pg.title)}" allow="fullscreen; clipboard-write" allowfullscreen></iframe>` : `<div class="empty">This page has no valid link.</div>`}`;
+    },
+  };
+}
+
+function PagesCard() {
+  return `<section class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">📄 Pages</h2><button class="btn gold sm" id="addPage">+ Add page</button></div>
+    <p class="muted small">Extra pages (a game…). When a page is <b>On</b>, its button shows in the top bar for everyone. <b>Off</b> = hidden.</p><div id="pagesList"></div></section>`;
+}
+function renderPagesList(box) {
+  if (!box) return;
+  if (!api.onPages) return setHtml(box, `<div class="empty">Not available.</div>`);
+  const wr = wheelsRow() || { id: "", title: "Wheels", icon: "🎡", url: WHEELS_URL, enabled: true };
+  const rows = [wr, ...S.pages.filter((x) => x.url !== WHEELS_URL)];
+  const html = `<div class="table-wrap"><table><tr><th>Page</th><th>Link</th><th>Show</th><th></th></tr>${rows.map((x) => { const isW = x.url === WHEELS_URL; return `<tr>
+      <td><b>${esc(x.icon)} ${esc(x.title)}</b></td><td class="small muted" style="word-break:break-all">${isW ? "Lucky wheels (this site)" : esc(x.url)}</td>
+      <td><button class="btn sm ${x.enabled ? "green" : "ghost"}" data-pg-toggle="${isW ? "@w" : esc(x.id)}">${x.enabled ? "ON" : "OFF"}</button></td>
+      <td style="white-space:nowrap">${isW ? `<a class="btn ghost sm" href="#/home">Open</a>` : `<a class="btn ghost sm" href="#/p/${esc(x.id)}">Open</a> <button class="btn ghost sm" data-pg-edit="${esc(x.id)}">Edit</button> <button class="btn ghost sm" data-pg-del="${esc(x.id)}">🗑</button>`}</td></tr>`; }).join("")}</table></div>
+    ${rows.length < 2 ? `<p class="small muted" style="margin-bottom:0">No extra pages yet. Tap “+ Add page”.</p>` : ""}`;
+  if (box.dataset.h === html) return; box.dataset.h = html; box.innerHTML = html;
+  $$("[data-pg-toggle]", box).forEach((b) => (b.onclick = async () => {
+    const isW = b.dataset.pgToggle === "@w", x = isW ? wheelsRow() : P(b.dataset.pgToggle);
+    const now = x ? x.enabled : isW; // the wheels are ON until switched off
+    b.disabled = true;
+    try {
+      if (x) await api.savePage(x.id, { enabled: !now });
+      else await api.createPage({ title: "Wheels", icon: "🎡", url: WHEELS_URL, enabled: false, sort: -1 });
+      toast(!now ? (isW ? "Wheels are ON ✓" : "Page is ON: everyone sees it ✓") : (isW ? "Wheels are OFF: visitors don't see them" : "Page is OFF: hidden"));
+    } catch (e) { toast(e.message); b.disabled = false; }
+  }));
+  $$("[data-pg-edit]", box).forEach((b) => (b.onclick = () => openPageForm(P(b.dataset.pgEdit))));
+  $$("[data-pg-del]", box).forEach((b) => (b.onclick = async () => { const x = P(b.dataset.pgDel); if (!x) return; if (!(await askConfirm(`Delete the page “${x.title}”? (The game files stay on the site.)`, { ok: "Delete", danger: true }))) return; try { await api.deletePage(x.id); toast("Page deleted"); } catch (e) { toast(e.message); } }));
+}
+function openPageForm(pg) {
+  const isNew = !pg; pg = pg || { title: "Poker", icon: "🃏", url: "poker/", enabled: false };
+  modal(`<h3>${isNew ? "Add page" : "Edit page"}</h3>
+    <label class="field"><span>Name (shows in the top bar)</span><input id="pgT" maxlength="30" value="${esc(pg.title)}"></label>
+    <label class="field"><span>Emoji</span><input id="pgI" maxlength="8" value="${esc(pg.icon)}"></label>
+    <label class="field"><span>Link</span><input id="pgU" maxlength="500" value="${esc(pg.url)}" placeholder="poker/  or  https://…"></label>
+    <p class="small muted" style="margin-top:0">Games uploaded with the site: <b>poker/</b> or <b>gingo/</b></p>
+    <div class="row" style="margin-top:14px"><button class="btn ghost grow" data-close>Cancel</button><button class="btn gold grow" id="pgSave">Save</button></div>`, {
+    onMount(m, close) {
+      $("#pgSave", m).onclick = async (e) => {
+        const d = { title: $("#pgT", m).value.trim(), icon: $("#pgI", m).value.trim(), url: $("#pgU", m).value.trim() };
+        if (!d.title) return toast("Write a name.");
+        if (!safeUrl(d.url)) return toast("The link must be like poker/ or start with https://");
+        e.target.disabled = true;
+        try { if (isNew) await api.createPage({ ...d, enabled: false, sort: S.pages.length }); else await api.savePage(pg.id, d); close(); toast(isNew ? "Page added. Turn it ON to show it." : "Saved ✓"); }
+        catch (er) { toast(er.message); e.target.disabled = false; }
+      };
+    },
+  });
+}
+
 /* ---------------- boot ---------------- */
 async function boot() {
   document.title = SITE_NAME; $("#brandName").textContent = SITE_NAME;
@@ -140,7 +231,7 @@ async function boot() {
     const first = S.user === undefined, wasAdmin = isAdm(); S.user = u;
     if (isAdm() && !reqUnsub) reqUnsub = api.onRequests((l) => { S.requests = l; refresh(); });
     if (!isAdm() && reqUnsub) { try { reqUnsub(); } catch (e) {} reqUnsub = null; S.requests = []; }
-    if (first || wasAdmin !== isAdm()) route(); else refresh();
+    if (first || wasAdmin !== isAdm()) { subPages(); route(); } else refresh();
   });
   api.onWheels((list) => {
     const prev = {}; S.wheels.forEach((w) => (prev[w.id] = w.draw?.startedAt));
@@ -163,15 +254,17 @@ async function boot() {
 function route() {
   let [r, id] = location.hash.replace(/^#\/?/, "").split("?")[0].split("/");
   r = r || "home"; id = id || null;
-  if (!["home", "w", "draw", "admin"].includes(r)) r = "home";
-  if ((r === "w" || r === "draw") && !id) r = "home";
-  const h = "#/" + r + (id ? "/" + id : "");
+  if (!["home", "w", "draw", "admin", "p"].includes(r)) r = "home";
+  if ((r === "w" || r === "draw" || r === "p") && !id) r = "home";
+  // wheels switched OFF: visitors go to the first open page, or see "closed"
+  if (!isAdm() && !wheelsOn() && ["home", "w", "draw"].includes(r)) { const f = livePages()[0]; if (f) { r = "p"; id = f.id; } else { r = "closed"; id = null; } }
+  const h = "#/" + (r === "closed" ? "home" : r) + (id ? "/" + id : "");
   if (location.hash !== h) { try { history.replaceState(null, "", h); } catch (e) {} }
   if (view && view.unmount) view.unmount();
   routeName = r; routeId = id;
   if (r !== "w" || S.selWheel !== id) { S.selected.clear(); S.selWheel = id; }
   if (r === "admin" && S.user === undefined) { view = { mount: (el) => (el.innerHTML = `<div class="loading">Loading…</div>`) }; }
-  else view = r === "home" ? WheelsView() : r === "w" ? NumbersView(id) : r === "draw" ? DrawView(id) : !isAdm() ? AdminLoginView() : id ? WheelAdminView(id) : AdminView();
+  else view = r === "closed" ? { mount: (el) => (el.innerHTML = `<div class="card banner"><h2>Nothing open right now</h2><p class="muted">Come back soon 🎄</p></div>`) } : r === "p" ? PageView(id) : r === "home" ? WheelsView() : r === "w" ? NumbersView(id) : r === "draw" ? DrawView(id) : !isAdm() ? AdminLoginView() : id ? WheelAdminView(id) : AdminView();
   $("#modalRoot").innerHTML = "";
   view.mount($("#view"));
   window.scrollTo(0, 0);
@@ -189,7 +282,9 @@ function renderNav() {
   const nav = $("#nav");
   const a = (r, label, on) => `<a href="#/${r}" class="${on ? "active" : ""}">${label}</a>`;
   const pend = isAdm() ? pendingReqs().length : 0;
-  const html = a("home", "Wheels", routeName !== "admin") + (isAdm() ? a("admin", `Admin${pend ? `<span class="badge">${pend}</span>` : ""}`, routeName === "admin") : "") + installBtnHtml() + (isAdm() ? `<button id="logout" title="Log out">Log out</button>` : "");
+  const pg = livePages().map((x) => a("p/" + encodeURIComponent(x.id), `${esc(x.icon)} ${esc(x.title)}`, routeName === "p" && routeId === x.id)).join("");
+  const wl = wheelsOn() ? a("home", "Wheels", routeName !== "admin" && routeName !== "p") : isAdm() ? a("home", "Wheels (off)", routeName !== "admin" && routeName !== "p") : "";
+  const html = wl + pg + (isAdm() ? a("admin", `Admin${pend ? `<span class="badge">${pend}</span>` : ""}`, routeName === "admin") : "") + installBtnHtml() + (isAdm() ? `<button id="logout" title="Log out">Log out</button>` : "");
   if (nav.dataset.h === html) return; nav.dataset.h = html; nav.innerHTML = html;
   const lo = $("#logout"); if (lo) lo.onclick = async () => { if (await askConfirm("Log out of admin?", { ok: "Log out" })) { await api.signOut(); location.hash = "#/home"; } };
   bindInstall();
@@ -720,14 +815,17 @@ function AdminView() {
         <section class="card"><h2>Requests to approve <span class="muted" id="pendCount"></span></h2><div id="pending"></div></section>
         <section class="card" id="notifCard"><h2>🔔 Notifications</h2><p class="muted small" style="margin-top:0">Get a notification on this phone for every new request, even when the app is closed.</p><div id="notifBody"></div></section>
         <section class="card"><h2>Wheels <span class="muted" id="wCount"></span></h2><div id="wheels"></div></section>
+        ${PagesCard()}
         ${TemplatesCard()}`;
       $("#addW", el).onclick = () => openAddWheel();
+      $("#addPage", el).onclick = () => openPageForm(null);
       bindRequestActions(el); bindTemplates(el); renderNotif($("#notifBody", el));
     },
     update() {
       const list = sortedWheels(), pend = pendingReqs();
       $("#pendCount", el).textContent = pend.length ? `(${pend.length})` : "";
       const ph = requestsHtml(pend, true), pe = $("#pending", el); if (pe.dataset.h !== ph) { pe.innerHTML = ph; pe.dataset.h = ph; }
+      renderPagesList($("#pagesList", el));
       $("#wCount", el).textContent = `(${list.length})`;
       $("#wheels", el).innerHTML = list.length ? `<div class="table-wrap"><table><tr><th>Prize</th><th>Sold</th><th>Price</th><th>Whish</th><th>Status</th></tr>${list.map((w) => {
         const p = pendingReqs(w.id).length;

@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GINGO — بينغو الميلاد</title>
+<meta name="theme-color" content="#06170f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GINGO">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800;900&family=Bungee&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="snow" id="snow" aria-hidden="true"></div>
+<div class="suits" aria-hidden="true"><span>♠</span><span>♥</span><span>♦</span><span>♣</span><span>★</span><span>♥</span><span>♠</span><span>♦</span></div>
+
+<ul class="lights" aria-hidden="true" id="lights"></ul>
+
+<header class="hero">
+  <h1 class="logo" aria-label="GINGO">
+    <span class="ball b1">G</span><span class="ball b2">I</span><span class="ball b3">N</span><span class="ball b4">G</span><span class="ball b5">O</span>
+  </h1>
+  <p class="tagline">بينغو الميلاد 🎄 العب، اربح، واحتفل</p>
+  <div class="hero-row">
+    <span class="status-pill" id="statusPill">…</span>
+    <button class="btn btn-gold btn-big" id="playBtn">🎟️ العب الآن</button>
+  </div>
+  <button class="install-btn" id="installBtn" hidden>📲 نزّل GINGO عَ تلفونك</button>
+</header>
+
+<main>
+  <!-- Two interlocked boards -->
+  <section class="boards">
+    <div class="board prizes">
+      <div class="ribbon">الجوائز</div>
+      <div class="counter">
+        <div class="counter-label">الأوراق المبيوعة</div>
+        <div class="counter-num" id="cardsSold">0</div>
+        <div class="counter-sub">مجموع الصندوق <b id="pool">0$</b></div>
+      </div>
+      <table class="ptable">
+        <tbody>
+          <tr data-prize="line"><td class="pname">خط واحد <small>Line</small></td><td class="pct">10%</td><td class="amt" id="amt-line">0$</td></tr>
+          <tr data-prize="corners"><td class="pname">٤ زوايا <small>4 Corners</small></td><td class="pct">20%</td><td class="amt" id="amt-corners">0$</td></tr>
+          <tr data-prize="full"><td class="pname">الورقة كاملة <small>Full House</small></td><td class="pct">40%</td><td class="amt" id="amt-full">0$</td></tr>
+        </tbody>
+      </table>
+      <p class="hint">الجوائز بتكبر مع كل ورقة بتنباع، وبتتثبّت لما يبلّش السحب.</p>
+    </div>
+
+    <div class="bow" aria-hidden="true">🎀</div>
+
+    <div class="board winners">
+      <div class="ribbon red">الرابحين</div>
+      <div id="winnersList" class="winners-list">
+        <div class="empty">بعد ما حدا ربح… ممكن تكون إنت الأول ✨</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- My cards -->
+  <section class="mycards" id="mySection" hidden>
+    <h2 class="sec-title">أوراقي</h2>
+    <div id="myOrders"></div>
+  </section>
+
+  <!-- Wheel -->
+  <section class="wheel-zone">
+    <h2 class="sec-title">دولاب الحظ</h2>
+    <div class="wheel-wrap">
+      <div class="wheel-box">
+        <div class="pointer" aria-hidden="true"></div>
+        <canvas id="wheel" width="520" height="520" aria-label="دولاب الأرقام"></canvas>
+        <div class="hub">★</div>
+      </div>
+      <div class="called">
+        <div class="last">
+          <div class="last-label">آخر رقم</div>
+          <div class="last-ball" id="lastBall">—</div>
+          <div class="last-count"><span id="drawCount">0</span> / 75</div>
+        </div>
+        <div class="called-board" id="calledBoard"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="rules">
+    <h2 class="sec-title">كيف بتلعب؟</h2>
+    <ol>
+      <li>كبوس «العب الآن»، اقرا الشروط، واختار من ١ لـ ٥ أوراق (الورقة بـ1$).</li>
+      <li>حط اسمك ورقم خليوك، وادفع عن طريق <b>Whish</b> بس.</li>
+      <li>الأدمن بيأكّد الدفع، وبتطلعلك أوراقك هون.</li>
+      <li>الدولاب بيسحب الأرقام، وكل رقم بيطلع عندك بيتعلّم بالأصفر لحالو.</li>
+      <li>أول خط، أول ٤ زوايا، وأول ورقة كاملة بيربحوا. إذا ربحوا أكتر من شخص عَ نفس الرقم، الجايزة بتنقسم بالتساوي.</li>
+    </ol>
+  </section>
+</main>
+
+<footer class="foot">GINGO © <span id="year"></span> · ميلاد مجيد 🎅</footer>
+
+<!-- Join modal -->
+<div class="modal" id="joinModal" hidden>
+  <div class="sheet">
+    <button class="x" data-close aria-label="سكّر">✕</button>
+
+    <div class="step" data-step="1">
+      <h3>شروط اللعب 📜</h3>
+      <ul class="terms">
+        <li>سعر الورقة <b>1$</b>، وفيك تختار لحد <b>5 أوراق</b>.</li>
+        <li>الدفع عن طريق <b>Whish فقط</b>. ما في دفع بأي طريقة تانية.</li>
+        <li>أوراقك بتصير فعّالة بس بعد ما الأدمن يأكّد إنو وصله الدفع.</li>
+        <li>البيع بيسكّر لما يبلّش السحب، والطلبات اللي ما تأكّدت قبل هيك ما بتدخل اللعبة.</li>
+        <li>الجوائز: خط <b>10%</b>، ٤ زوايا <b>20%</b>، ورقة كاملة <b>40%</b> من مجموع المبيع.</li>
+        <li>كل جايزة إلها رابح واحد. <b>إذا ربح معك حدا تاني عَ نفس الرقم، الجايزة بتنقسم بالتساوي بيناتكن.</b></li>
+        <li>الأرقام بتطلع عشوائياً بالكامل، وكل رقم بيطلع بينشال من الدولاب.</li>
+        <li>لازم يكون عمرك ١٨ سنة وما فوق.</li>
+      </ul>
+      <label class="agree"><input type="checkbox" id="agree"> قريت الشروط وموافق عليها</label>
+      <button class="btn btn-gold wide" id="toStep2" disabled>كمّل ←</button>
+    </div>
+
+    <div class="step" data-step="2" hidden>
+      <h3>كم ورقة بدك؟ 🎟️</h3>
+      <div class="picker" id="picker"></div>
+      <div class="total">المجموع: <b id="totalPrice">1$</b></div>
+      <div class="row">
+        <button class="btn btn-ghost" data-back="1">رجوع</button>
+        <button class="btn btn-gold" id="toStep3">كمّل ←</button>
+      </div>
+    </div>
+
+    <div class="step" data-step="3" hidden>
+      <h3>معلوماتك 📱</h3>
+      <form id="buyForm" novalidate>
+        <label>الاسم الكامل<input id="fName" autocomplete="name" maxlength="40" required></label>
+        <label>رقم الخليوي<input id="fPhone" inputmode="tel" autocomplete="tel" placeholder="70 123 456" required></label>
+        <p class="err" id="formErr" role="alert"></p>
+        <div class="row">
+          <button type="button" class="btn btn-ghost" data-back="2">رجوع</button>
+          <button type="submit" class="btn btn-gold" id="submitBtn">اطلب الأوراق</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="step" data-step="4" hidden>
+      <h3>تمّ الطلب ✅</h3>
+      <p>حوّل <b id="payTotal"></b> عَ Whish لـ:</p>
+      <div class="pay-box">
+        <div class="pay-num" id="payNum">—</div>
+        <div class="pay-name" id="payName"></div>
+      </div>
+      <p class="muted">حوّل من نفس الرقم اللي كتبته، حتى يعرف الأدمن إنو الدفعة منك. أول ما يأكّد الدفع، أوراقك بتطلع بقسم «أوراقي» عَ هالجهاز.</p>
+      <button class="btn btn-gold wide" data-close>تمام</button>
+    </div>
+  </div>
+</div>
+
+<!-- Big number popup -->
+<div class="pop" id="numPop" hidden>
+  <div class="pop-inner">
+    <div class="pop-label">الرقم الطالع</div>
+    <div class="pop-ball" id="popBall">0</div>
+    <div class="pop-col" id="popCol"></div>
+  </div>
+</div>
+
+<!-- Your card has it -->
+<div class="pop" id="minePop" hidden>
+  <div class="pop-inner mine">
+    <div class="pop-label">🎉 الرقم <b id="mineNum"></b> موجود عندك!</div>
+    <div id="mineCards" class="mine-cards"></div>
+  </div>
+</div>
+
+<!-- Winner popup -->
+<div class="pop" id="winPop" hidden>
+  <div class="pop-inner win">
+    <div class="confetti" id="confetti"></div>
+    <div class="win-title" id="winTitle"></div>
+    <div class="win-body" id="winBody"></div>
+    <button class="btn btn-gold" data-closepop>يلّا كمّل</button>
+  </div>
+</div>
+
+<!-- iPhone / iPad install guide -->
+<div class="modal" id="iosModal" hidden>
+  <div class="sheet">
+    <button class="x" data-close aria-label="سكّر">✕</button>
+    <h3>📲 نزّل GINGO عَ الآيفون</h3>
+    <ol class="terms">
+      <li>افتح الموقع بـ <b>Safari</b>.</li>
+      <li>كبوس زر المشاركة <b>⬆︎</b> تحت (أو فوق عَ الآيباد).</li>
+      <li>اختار <b>«إضافة إلى الشاشة الرئيسية» / Add to Home Screen</b>.</li>
+      <li>كبوس <b>إضافة</b>، وبيطلع GINGO متل أي تطبيق.</li>
+    </ol>
+    <button class="btn btn-gold wide" data-close>تمام</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script type="module" src="gingo-api.js" data-app="app.js"></script>
+</body>
+</html>

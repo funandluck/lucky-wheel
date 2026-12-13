@@ -114,6 +114,12 @@ async function initSupabase() {
     saveWheel: (id, data) => after(sb.from("wheels").update(wheelTo(data)).eq("id", id)),
     deleteWheel: (id) => after(sb.from("wheels").delete().eq("id", id)),
 
+    // extra pages (a game etc.): only "on" pages are visible to visitors (database rule)
+    onPages: (cb) => live("pages", pageFrom, cb),
+    createPage: (d) => after(sb.from("pages").insert(pageTo(d))),
+    savePage: (id, d) => after(sb.from("pages").update(pageTo(d)).eq("id", id)),
+    deletePage: (id) => after(sb.from("pages").delete().eq("id", id)),
+
     request: (wid, nums, name, phone) => claim(wid, nums, clean(name, 40), clean(phone, 20), "", false),
     adminAdd: (wid, nums, name, phone, note) => claim(wid, nums, clean(name, 40), clean(phone, 20), clean(note, 80), true),
     async approve(req) {
@@ -147,6 +153,19 @@ async function initSupabase() {
 }
 
 /* ============================ DEMO (localStorage) ============================ */
+// ---- extra pages ----
+function cleanPage(d) {
+  const o = {};
+  if ("title" in d) o.title = String(d.title || "").trim().slice(0, 30);
+  if ("icon" in d) o.icon = String(d.icon || "").trim().slice(0, 8);
+  if ("url" in d) o.url = String(d.url || "").trim().slice(0, 500);
+  if ("enabled" in d) o.enabled = !!d.enabled;
+  if ("sort" in d) o.sort = Number(d.sort) || 0;
+  return o;
+}
+const pageFrom = (r) => ({ id: r.id, title: r.title, icon: r.icon || "", url: r.url, enabled: !!r.enabled, sort: r.sort || 0, createdAt: Date.parse(r.created_at) || 0 });
+const pageTo = (d) => cleanPage(d);
+
 function initDemo() {
   const P = "raffle3_", mem = {};
   const store = {
@@ -193,6 +212,11 @@ function initDemo() {
     async createWheel(data) { const id = "w" + rid(); save("wheels", { ...wheels(), [id]: { ...DEFAULT_WHEEL, ...data, draw: null, drawAt: null, createdAt: Date.now() } }); return id; },
     async saveWheel(id, data) { const all = wheels(); if (!all[id]) throw new Error("Wheel not found."); all[id] = { ...all[id], ...data }; save("wheels", all); },
     async deleteWheel(id) { await this.resetRound(id); const all = wheels(); delete all[id]; save("wheels", all); },
+
+    onPages: (cb) => sub("pages", () => { const all = Object.entries(store.get("pages", {})).map(([id, x]) => ({ id, ...x })); cb(me().isAdmin ? all : all.filter((x) => x.enabled || x.url === "@wheels")); }),
+    async createPage(d) { save("pages", { ...store.get("pages", {}), ["p" + rid()]: { ...cleanPage(d), createdAt: Date.now() } }); },
+    async savePage(id, d) { const all = store.get("pages", {}); if (!all[id]) throw new Error("Page not found."); all[id] = { ...all[id], ...cleanPage(d) }; save("pages", all); },
+    async deletePage(id) { const all = store.get("pages", {}); delete all[id]; save("pages", all); },
 
     onNumbers: (cb) => sub("numbers", () => cb(Object.values(store.get("numbers", {})))),
     onRequests: (cb) => sub("requests", () => cb(Object.entries(store.get("requests", {})).map(([id, r]) => ({ id, ...r })))),

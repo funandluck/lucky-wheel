@@ -50,6 +50,20 @@ Ba3den eftah `http://localhost:3000`.
 
 Iza ghayyart l email l admin ba3den: ghayyro bel `config.js` w **kamen** bel function `is_admin` (SQL Editor, ghayyer l email w Run marra tenye).
 
+## Notifications lal admin (iza msakkar l app)
+Kel ma 7ada yeb3at talab, byousallak notification 3al telephone (aw l computer).
+1. **Mafatih (VAPID):** bel terminal: `npx.cmd web-push generate-vapid-keys` → byetla3 *Public Key* w *Private Key*.
+2. **config.js:** zid: `export const VAPID_PUBLIC_KEY = "PUBLIC-KEY";`
+3. **Supabase → Edge Functions → Deploy a new function → Via Editor**: esma `notify-admin`, l2ot `supabase/functions/notify-admin/index.ts`, **Deploy**.
+   Ba3den bel settings taba3 l function: **ttaffe "Verify JWT"** (Enforce JWT verification = OFF) w **Save**.
+4. **Edge Functions → Secrets**, zid:
+   `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` = `mailto:emailak`, `HOOK_SECRET` = ay kelme sirriye tawile,
+   `ADMIN_EMAILS` = emailak, `SITE_URL` = `https://www.funandluck.live/`
+5. **SQL Editor:** eftah `notifications.sql`, ghayyer `YOUR-PROJECT` w `YOUR-SECRET` (nafs HOOK_SECRET), w **Run**.
+6. Erfa3 l files l jdide 3a GitHub. 3al telephone: eftah l app → **Admin → 🔔 Turn on notifications → Allow → Send a test**.
+   - Android (Chrome): byemshe dighre.
+   - iPhone: lezem l site ykoun **installed** (Share → Add to Home Screen), iOS 16.4 w toul, w tfa33el men jowwa l app.
+
 ## Mlahazat
 - Whish ma 3ando API, fa l site ma fi y2akkid l daf3 la7alo. Enta bt2akked (Approve) ba3d ma tshuf l masari 3a Whish.
 - Iza 7ada 7ajaz ar2am w ma dafa3, a3mel **Reject** w byerja3o fadyin.
@@ -62,5 +76,6 @@ Iza ghayyart l email l admin ba3den: ghayyro bel `config.js` w **kamen** bel fun
 | `index.html`, `styles.css`, `app.js` | L site |
 | `backend.js` | Supabase aw demo |
 | `config.js` | Supabase URL + key, w email l admin |
+| `notifications.sql`, `supabase/functions/notify-admin/` | Notifications lal admin |
 | `supabase.sql` | L tables, l 7imeye (RLS) w l functions: btel2oto bel SQL Editor |
 | `manifest.webmanifest`, `sw.js`, `icons/` | La yen3amal install ka app |

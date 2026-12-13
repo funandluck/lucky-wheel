@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Wild Deuce Admin</title>
+<meta name="theme-color" content="#1c0a24">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="WD Admin">
+<link rel="manifest" href="admin.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&family=Unbounded:wght@700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.stat{background:var(--panel);border-radius:14px;padding:10px 12px}
+.stat small{display:block;color:var(--mute);font-size:12px}
+.stat b{font:700 clamp(16px,4vw,22px)/1.2 Unbounded,sans-serif;white-space:nowrap}
+.stat.hot b{color:var(--gold)}
+@media(max-width:520px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.atabs{display:flex;gap:6px;overflow-x:auto;background:var(--panel);border-radius:14px;padding:4px;position:sticky;top:calc(6px + env(safe-area-inset-top));z-index:5}
+.atabs button{flex:1 1 auto;height:44px;padding:0 8px;font-size:14px;border-radius:11px;background:none;font-weight:800;color:var(--mute);white-space:nowrap}
+.atabs button.on{background:var(--gold);color:var(--blk)}
+.atabs i{font-style:normal;background:var(--coral);color:#fff;border-radius:99px;padding:1px 7px;font-size:12px;margin-left:4px}
+.list{display:grid;gap:10px}
+.item{background:#ffffff0a;border:1px solid #ffffff14;border-radius:16px;padding:14px;display:grid;gap:10px}
+.item.pend{border-color:#ffc83d66}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.who{font-weight:800;font-size:17px}
+.meta{color:var(--mute);font-size:13px}
+.money{font:700 20px Unbounded,sans-serif;color:var(--gold);white-space:nowrap}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.acts input{width:120px;flex:1}
+.b{height:44px;padding:0 14px;border-radius:12px;font-weight:800;background:var(--panel);white-space:nowrap}
+.b.ok{background:var(--ok);color:#062a14}.b.no{background:#ff5d7333;color:var(--coral)}.b.gold{background:var(--gold);color:var(--blk)}
+.st{font-weight:800;font-size:12px;padding:4px 10px;border-radius:99px;white-space:nowrap}
+.st.pending{background:#ffc83d33;color:var(--gold)}.st.approved{background:#3ddc8433;color:#6ff0a6}.st.rejected,.st.blocked{background:#ff5d7333;color:var(--coral)}
+.empty{text-align:center;color:var(--mute);padding:30px 10px}
+textarea{min-height:90px;resize:vertical}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:520px){.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="14" fill="#ffc83d"/><rect x="22" y="12" width="30" height="42" rx="5" fill="#fffdf8" transform="rotate(8 37 33)"/><text x="37" y="42" text-anchor="middle" font-family="Unbounded,sans-serif" font-weight="900" font-size="22" fill="#d92844" transform="rotate(8 37 33)">2</text></svg>
+  <div class="brand"><b>Admin</b><small id="who">Wild Deuce control room</small></div>
+  <button id="install" class="btn-sm">Install</button>
+  <button class="b hide" id="refresh" aria-label="Refresh">↻</button>
+</header>
+
+<form id="login" class="panel-col card-box" novalidate>
+  <h2>Admin log in</h2>
+  <label class="field">Username<input id="u" autocomplete="username" autocapitalize="none"></label>
+  <label class="field">Password<input id="p" type="password" autocomplete="current-password"></label>
+  <p class="err" id="lErr"></p>
+  <button class="btn">Log in</button>
+</form>
+
+<main id="app" class="view hide">
+  <div class="stats" id="stats"></div>
+  <nav class="atabs hide" id="tabs">
+    <button data-t="users" class="on">Players</button>
+  </nav>
+  <section id="t-users" class="list">
+    <input id="q" placeholder="Search username…" autocapitalize="none">
+    <div class="list" id="users"></div>
+  </section>
+  <p class="foot"><button class="link" id="logout" type="button">Log out</button></p>
+</main>
+</div>
+<div class="toast" id="toast"></div>
+<div class="sheet" id="ios"><p><b>Install on iPhone / iPad:</b> tap Share in Safari, then <b>Add to Home Screen</b>.</p><button id="iosx">Got it</button></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.76.0/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+{
+const C=window.WD_CONFIG,sb=supabase.createClient(C.SUPABASE_URL,C.SUPABASE_ANON_KEY,{auth:{storageKey:'wd-admin'}});
+const $=id=>document.getElementById(id),E=WD.esc,F=WD.fmt;
+let tab='users',users=[],timer=null;
+const when=t=>t?new Date(t).toLocaleString([], {dateStyle:'short',timeStyle:'short'}):'';
+let tt;function toast(t){$('toast').textContent=t;$('toast').classList.add('show');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('show'),3500)}
+async function run(p,okMsg){const {data,error}=await p;if(error){toast(WD.err(error));return null}if(okMsg)toast(okMsg);return data??true}
+
+/* ---------- login ---------- */
+$('login').onsubmit=async e=>{
+  e.preventDefault();$('lErr').textContent='';
+  const u=$('u').value.trim().toLowerCase();
+  const {error}=await sb.auth.signInWithPassword({email:`${u}@${C.EMAIL_DOMAIN}`,password:$('p').value});
+  if(error)return $('lErr').textContent=WD.err(error);
+  start();
+};
+$('logout').onclick=async()=>{await sb.auth.signOut();location.reload()};
+async function start(){
+  const {data:{session}}=await sb.auth.getSession();if(!session)return;
+  const {data:me}=await sb.from('profiles').select('username,is_admin').eq('id',session.user.id).single();
+  if(!me||!me.is_admin){$('lErr').textContent='This account is not an admin. Make it admin in Supabase first (see README).';await sb.auth.signOut();return}
+  $('who').textContent=`Signed in as ${me.username}`;
+  $('login').classList.add('hide');$('app').classList.remove('hide');$('refresh').classList.remove('hide');
+  refresh();clearInterval(timer);timer=setInterval(refresh,15000);
+}
+
+/* ---------- tabs ---------- */
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;
+  document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));
+  ['users'].forEach(t=>$('t-'+t).classList.toggle('hide',t!==tab));refresh()};
+$('refresh').onclick=()=>refresh(true);
+addEventListener('focus',()=>refresh());
+
+async function refresh(loud){
+  const st=await run(sb.rpc('admin_stats'));if(!st)return;
+  $('stats').innerHTML=`<div class="stat"><small>Players</small><b>${F(st.players)}</b></div><div class="stat hot"><small>Coins held by players</small><b>${WD.coin}${F(st.credits)}</b></div>`;
+  if(tab==='users')loadUsers();
+  if(loud)toast('Updated');
+}
+
+/* ---------- players ---------- */
+async function loadUsers(){
+  const {data}=await sb.from('profiles').select('*').eq('is_admin',false).order('created_at',{ascending:false}).limit(500);
+  users=data||[];drawUsers();
+}
+function drawUsers(){
+  const q=$('q').value.trim().toLowerCase(),list=users.filter(u=>u.username.includes(q));
+  $('users').innerHTML=list.length?list.map(u=>`<article class="item" data-id="${E(u.id)}">
+    <div class="row"><span class="who">${E(u.username)} ${u.banned?'<span class="st blocked">blocked</span>':''}</span><span class="money">${WD.coin}${F(u.credits)}</span></div>
+    <div class="meta">Joined ${when(u.created_at)}</div>
+    <div class="acts"><input type="number" min="0.25" step="0.25" placeholder="Amount" aria-label="Coins amount"><button class="b ok" data-a="add">+ Add</button><button class="b no" data-a="sub">− Remove</button></div>
+    <div class="acts"><button class="b" data-a="zero">Set to 0</button><button class="b" data-a="ban">${u.banned?'Unblock':'Block'}</button></div>
+  </article>`).join(''):'<p class="empty">No players found.</p>';
+}
+$('q').oninput=drawUsers;
+$('users').onclick=async e=>{
+  const b=e.target.closest('button[data-a]');if(!b)return;const it=b.closest('.item'),id=it.dataset.id,u=users.find(x=>x.id===id),a=b.dataset.a,n=+it.querySelector('input').value;
+  if((a==='add'||a==='sub')&&!(n>0))return toast('Enter an amount first');
+  b.disabled=true;
+  if(a==='add')await run(sb.rpc('admin_adjust',{p_user:id,p_delta:n,p_reason:'Admin added'}),`+${F(n)} to ${u.username}`);
+  if(a==='sub')await run(sb.rpc('admin_adjust',{p_user:id,p_delta:-n,p_reason:'Admin removed'}),`−${F(n)} from ${u.username}`);
+  if(a==='zero')await run(sb.rpc('admin_adjust',{p_user:id,p_delta:-u.credits,p_reason:'Admin set to 0'}),`${u.username} set to 0`);
+  if(a==='ban')await run(sb.rpc('admin_set_banned',{p_user:id,p_banned:!u.banned}),u.banned?'Unblocked':'Blocked');
+  loadUsers();refresh();
+};
+
+/* ---------- settings ---------- */
+
+WD.installButton($('install'),$('ios'),$('iosx'));
+start();
+}
+</script>
+</body>
+</html>
