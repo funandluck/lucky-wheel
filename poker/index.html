@@ -55,7 +55,8 @@
 .bet div{text-align:center;min-width:52px}
 .bet small{display:block;font-size:12px;color:var(--mute);line-height:1}
 .bet b{font:700 20px/1.2 Unbounded,sans-serif}
-#deal{height:56px;font-size:19px}
+#deal{height:56px;font-size:clamp(14px,4.4vw,19px);min-width:0;padding:0 6px;letter-spacing:0;white-space:nowrap;overflow:hidden}
+@media(max-width:420px){.ctl{gap:6px;padding:8px}.bet button{width:34px}.bet div{min-width:40px}#max{padding:0 10px}}
 #max{height:56px;padding:0 14px;border-radius:14px;background:var(--panel);font-weight:800;font-size:14px;color:var(--gold)}
 #max:disabled{opacity:.35}
 .hero-cta{display:grid;gap:10px;justify-items:center;text-align:center}
@@ -297,7 +298,7 @@ const setBonus=b=>{if(wal&&b){wal.bonus=b;paintMe()}};
 
 /* ---------- chips: Total ↔ Score ---------- */
 function openLoad(){
-  if(!wal)return;
+  if(!wal){toast("The game database needs the update (upgrade-2games.sql).");return}
   const room=Math.max(0,MAXS-score());
   if(room<=0){msg('<span>Max score 420 reached. Tap <b style="font-size:inherit;color:var(--gold)">Cash out</b> to move it to your Total.</span>');return}
   $('lmName').textContent=GAMES[game];$('lmTotal').textContent=WD.fmt(me.credits);$('lmScore').textContent=WD.fmt(score());$('lmErr').textContent='';
