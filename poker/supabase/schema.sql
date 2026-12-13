@@ -392,3 +392,5 @@ grant update on public.settings to authenticated;   -- row policy limits it to t
 
 -- ---------- After you sign up your own account in the app, make it admin:
 -- update public.profiles set is_admin = true where username = 'your_username';
+
+-- ---------- Two games (Wild Deuce + Solde Carré): after this file, run upgrade-2games.sql.
