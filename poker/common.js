@@ -23,8 +23,8 @@ window.WD = (() => {
 
   // sample hands shown on the demo screen [cards, paytable row]
   const DEMO = [
-    [[100, 110, 120, 130, 140], 1], [[0, 111, 121, 131, 141], 3], [[90, 91, 92, 0, 93], 4],
-    [[51, 61, 71, 0, 81], 5], [[130, 131, 132, 0, 73], 6], [[90, 91, 92, 43, 42], 7]];
+    [[100, 110, 120, 130, 140], 1], [[51, 61, 71, 81, 91], 5], [[130, 131, 132, 133, 73], 6],
+    [[90, 91, 92, 43, 42], 7], [[22, 52, 82, 112, 142], 8], [[60, 71, 82, 93, 100], 9]];
 
   const MSG = {
     not_enough_credits: 'You need coins to play. Tap + to top up.',
@@ -38,6 +38,9 @@ window.WD = (() => {
     no_win_to_double: 'There is no win to double.',
     double_limit: 'Maximum 5 doubles in a row. Collect your win!',
     no_double: 'That double-up is finished.',
+    finish_double: 'Finish the double up first.',
+    must_double: 'Open the card first, then you can collect.',
+    bad_pick: 'Pick Small or Big.',
     not_enough_total: 'Not enough in your Total. Tap + at the top to add coins.',
     not_enough_score: 'Not enough chips in this game. Tap + Chips.',
     over_max_score: 'Max score is 420. Put fewer chips.',

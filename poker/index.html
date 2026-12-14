@@ -48,14 +48,14 @@
 .msg b.win{color:var(--coral);text-shadow:0 0 24px #ff5d7380;animation:pop .5s}
 .msg span{color:var(--mute);font-size:15px}
 @keyframes pop{0%{transform:scale(.6)}70%{transform:scale(1.12)}}
-.ctl{display:grid;grid-template-columns:auto 1fr auto;gap:10px;position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));background:#1c0a24e6;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:10px;border-radius:20px;border:1px solid #ffffff14}
+.ctl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));background:#1c0a24e6;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:10px;border-radius:20px;border:1px solid #ffffff14}
 .bet{display:flex;align-items:center;background:var(--panel);border-radius:14px}
 .bet button{width:44px;height:56px;font-size:22px;font-weight:800;background:none}
 .bet button:disabled{opacity:.3}
 .bet div{text-align:center;min-width:52px}
 .bet small{display:block;font-size:12px;color:var(--mute);line-height:1}
 .bet b{font:700 20px/1.2 Unbounded,sans-serif}
-#deal{height:56px;font-size:clamp(14px,4.4vw,19px);min-width:0;padding:0 6px;letter-spacing:0;white-space:nowrap;overflow:hidden}
+#deal{height:56px;font-size:16px;min-width:0;width:100%;padding:0 4px;letter-spacing:0;white-space:nowrap;overflow:hidden}
 @media(max-width:420px){.ctl{gap:6px;padding:8px}.bet button{width:34px}.bet div{min-width:40px}#max{padding:0 10px}}
 #max{height:56px;padding:0 14px;border-radius:14px;background:var(--panel);font-weight:800;font-size:14px;color:var(--gold)}
 #max:disabled{opacity:.35}
@@ -167,7 +167,7 @@
 <!-- CHOOSE A GAME -->
 <section id="v-games" class="view hide">
   <div class="gpick">
-    <button class="gcard" data-go="wild"><div class="gi">2</div><div><h3>Wild Deuce</h3><p>Joker wild · double up: stop the card</p><div class="maxs">Max score: 420</div></div><div class="gs"><small>Score</small><b id="gsWild">0</b></div></button>
+    <button class="gcard" data-go="wild"><div class="gi">2</div><div><h3>Wild Deuce</h3><p>Double up: Small or Big</p><div class="maxs">Max score: 420</div></div><div class="gs"><small>Score</small><b id="gsWild">0</b></div></button>
     <button class="gcard" data-go="solde"><div class="gi">♠</div><div><h3>Solde Carré</h3><p>Series double up · Full House &amp; Four of a kind bonus</p><div class="maxs">Max score: 420</div></div><div class="gs"><small>Score</small><b id="gsSolde">0</b></div></button>
     <p class="foot" style="margin-top:4px">Your <b>Total</b> stays in your account. Before playing, put chips from your Total into a game.</p>
   </div>
@@ -246,7 +246,7 @@ $('playBtn').onclick=()=>location.hash=me?'games':'login';
 $('plusBtn').onclick=()=>location.hash='topup';
 
 /* ---------- paytable ---------- */
-function renderPay(){document.querySelectorAll('.pt').forEach(t=>t.innerHTML=`<tr class="hd"><td>Hand</td>${WD.BETS.map(k=>`<td class="n${k===bet?' on':''}">Bet ${k}</td>`).join('')}</tr>`+WD.PAY.map((r,i)=>[r[0],r[1],i]).sort((a,b)=>b[1]-a[1]).map(([n,p,i])=>p<=0?'':`<tr class="${i===hit?'hit':''}"><td>${n}</td>${WD.BETS.map(k=>`<td class="n${k===bet?' on':''}">${WD.fmt(p*k)}</td>`).join('')}</tr>`).join(''))}
+function renderPay(){document.querySelectorAll('.pt').forEach(t=>t.innerHTML=`<tr class="hd"><td>Hand</td>${WD.BETS.map(k=>`<td class="n${k===bet?' on':''}">Bet ${k}</td>`).join('')}</tr>`+WD.PAY.map((r,i)=>[r[0],r[1],i]).sort((a,b)=>b[1]-a[1]).map(([n,p,i])=>p<=0||i===3||i===4?'':`<tr class="${i===hit?'hit':''}"><td>${n}</td>${WD.BETS.map(k=>`<td class="n${k===bet?' on':''}">${WD.fmt(p*k)}</td>`).join('')}</tr>`).join(''))}
 
 /* ---------- demo ---------- */
 let demoT=null,demoI=0;
@@ -276,11 +276,14 @@ async function loadMe(){
   const {data}=await sb.from('profiles').select('*').eq('id',session.user.id).single();
   me=data;await loadWallet();
 }
+let dbErr='';
 async function loadWallet(){
   if(!me)return;
-  const {data}=await sb.rpc('my_wallet');
-  if(data){wal=data;me.credits=data.total}
+  const {data,error}=await sb.rpc('my_wallet');
+  if(data){wal=data;me.credits=data.total;dbErr=''}
+  else if(error){dbErr=/my_wallet|function|schema cache/i.test(error.message||'')?'The game database is not updated yet: run upgrade-2games.sql in the POKER Supabase project.':WD.err(error)}
   paintMe();
+  if(dbErr&&(location.hash==='#wild'||location.hash==='#solde'||location.hash==='#games'))toast(dbErr);
 }
 function paintMe(){
   $('wallet').classList.toggle('hide',!me);$('outWrap').classList.toggle('hide',!me);
@@ -298,7 +301,7 @@ const setBonus=b=>{if(wal&&b){wal.bonus=b;paintMe()}};
 
 /* ---------- chips: Total ↔ Score ---------- */
 function openLoad(){
-  if(!wal){toast("The game database needs the update (upgrade-2games.sql).");return}
+  if(!wal){msg(`<span style="color:var(--coral)">${dbErr||'Could not load your chips. Try again.'}</span>`);toast(dbErr||'Could not load your chips.');return}
   const room=Math.max(0,MAXS-score());
   if(room<=0){msg('<span>Max score 420 reached. Tap <b style="font-size:inherit;color:var(--gold)">Cash out</b> to move it to your Total.</span>');return}
   $('lmName').textContent=GAMES[game];$('lmTotal').textContent=WD.fmt(me.credits);$('lmScore').textContent=WD.fmt(score());$('lmErr').textContent='';
@@ -356,13 +359,23 @@ async function deal(){
   if(busy||phase==='double')return;
   if(phase==='dealt')return draw();
   lastWin=0;
+  if(!wal){await loadWallet();if(!wal){msg(`<span style="color:var(--coral)">${dbErr||'Could not load your chips. Try again.'}</span>`);return}}
   if(score()>=MAXS){msg('<span>Max score 420 reached. Tap <b style="font-size:inherit;color:var(--gold)">Cash out</b> to move it to your Total.</span>');return}
   if(score()<bet){msg('<span>Not enough chips. Tap <b style="font-size:inherit;color:var(--gold)">+ Chips</b>.</span>');return}
   busy=true;ui();
   const {data,error}=await sb.rpc('deal',{p_bet:bet,p_game:game});busy=false;
-  if(error){msg(`<span>${WD.err(error)}</span>`);ui();return}
-  hand=data.hand;bet=+data.bet;setScore(data.score);held=[false,false,false,false,false];phase='dealt';hit=data.rank;
+  if(error){if(/finish_double/.test(error.message||'')){phase='idle';const {data:od}=await sb.rpc('open_double');if(od&&od.game==='solde'){ser=od;phase='double';drawSeries(null);msgSeries();ui();return}}msg(`<span>${WD.err(error)}</span>`);ui();return}
+  hand=data.hand;bet=+data.bet;setScore(data.score);held=autoHold(hand,data.rank);phase='dealt';hit=data.rank;
   renderHand([0,1,2,3,4]);msg(data.rank>=0&&WD.PAY[data.rank][1]>0?`<b>${WD.PAY[data.rank][0]}</b>`:'<span>Tap cards to hold, then Draw</span>');ui();
+}
+// a paying hand is held by itself (the player can still change it)
+function autoHold(h,rk){
+  if(!(rk>=0&&WD.PAY[rk][1]>0))return [false,false,false,false,false];
+  const r=h.map(c=>Math.floor(c/10)),n={};r.forEach(x=>n[x]=(n[x]||0)+1);
+  if(rk===11)return r.map(x=>n[x]>=2);
+  if(rk===10)return r.map(x=>n[x]>=3);
+  if(rk===6)return r.map(x=>n[x]>=4);
+  return [true,true,true,true,true];
 }
 async function draw(){
   busy=true;ui();
@@ -378,8 +391,25 @@ async function draw(){
 /* ---------- double up ---------- */
 let lastWin=0,dbl=null,ser=null,flipT=null;
 function offerDouble(head,can){
+  if(game==='wild'){
+    msg(`${head}${can&&lastWin>0?`<div style="font-size:13px;color:var(--mute);margin-top:6px">Double up ${WD.coin}${WD.fmt(lastWin)}: Small = A-6 · Big = 8-K · 7 = stake back</div><div class="dblbar"><button class="go" id="dblSmall">SMALL</button><button class="go" id="dblBig">BIG</button><button class="keep" id="dblKeep">Collect</button></div>`:''}`);
+    const s1=$('dblSmall');if(s1){s1.onclick=()=>bigSmall('small');$('dblBig').onclick=()=>bigSmall('big');$('dblKeep').onclick=collect}
+    return;
+  }
   msg(`${head}${can&&lastWin>0?`<div class="dblbar"><button class="go" id="dblGo">Double up ${WD.coin}${WD.fmt(lastWin)}</button><button class="keep" id="dblKeep">Collect</button></div>`:''}`);
-  const g=$('dblGo');if(g){g.onclick=game==='wild'?startDouble:startSeries;$('dblKeep').onclick=collect}
+  const g=$('dblGo');if(g){g.onclick=startSeries;$('dblKeep').onclick=collect}
+}
+async function bigSmall(pick){
+  if(busy)return;busy=true;ui();document.querySelectorAll('.dblbar button').forEach(b=>b.disabled=true);
+  const {data,error}=await sb.rpc('double_bet',{p_pick:pick});busy=false;
+  if(error){msg(`<span>${WD.err(error)}</span>`);phase='idle';ui();return}
+  setScore(data.score);hit=-1;lastWin=data.won;
+  $('hand').innerHTML=`<div class="flip" style="grid-template-columns:1fr"><div><div class="lbl">${pick==='big'?'YOU PICKED BIG':'YOU PICKED SMALL'}</div>${WD.cardHTML(data.card,0,true)}</div></div>`;
+  const nm=WD.cardName(data.card);
+  if(data.result==='win'){offerDouble(`<b class="win">${nm} · ${data.side==='big'?'BIG':'SMALL'}! +${WD.coin}${WD.fmt(data.won)}</b>`,data.can_double);try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}
+  else if(data.result==='tie')offerDouble(`<b>${nm} · 7: your ${WD.coin}${WD.fmt(data.won)} back</b>`,data.can_double);
+  else{lastWin=0;msg(`<span>${nm} · ${data.side==='big'?'BIG':'SMALL'}. The win is lost. Deal again?</span>`)}
+  ui();
 }
 function collect(){lastWin=0;msg(`<span>Collected. Deal again?</span>`)}
 
@@ -418,8 +448,11 @@ function drawSeries(r){
 }
 function msgSeries(head){
   const can=ser.can_next;
-  msg(`${head||'<span>Next card higher = x2 · same = nothing changes · lower = lost. A or Joker always wins.</span>'}<div class="dblbar">${can?`<button class="go" id="nextBtn">Next card</button>`:''}<button class="keep" id="takeBtn">Collect ${WD.coin}${WD.fmt(ser.stake)}</button></div>`);
-  const n=$('nextBtn');if(n)n.onclick=seriesNext;$('takeBtn').onclick=seriesCollect;
+  if(!can){msg(`${head||''}<span>Max reached! Collecting…</span>`);setTimeout(seriesCollect,900);return}
+  const first=!ser.can_collect;
+  msg(`${head||(first?'<span>Open the card: tap it or Next card. Higher = x2 · same = nothing changes · lower = lost. A always wins.</span>':'<span>Higher = x2 · same = nothing changes · lower = lost. A always wins.</span>')}<div class="dblbar"><button class="go" id="nextBtn">${first?'Open the card':'Next card'}</button>${first?'':`<button class="keep" id="takeBtn">Collect ${WD.coin}${WD.fmt(ser.stake)}</button>`}</div>`);
+  const n=$('nextBtn');if(n)n.onclick=seriesNext;const t=$('takeBtn');if(t)t.onclick=seriesCollect;
+  const row=document.querySelector('.series .row');if(row){row.style.cursor='pointer';row.onclick=seriesNext}
 }
 async function startSeries(){
   if(busy)return;busy=true;ui();
@@ -433,7 +466,7 @@ async function seriesNext(){
   if(error){msg(`<span>${WD.err(error)}</span>`);phase='idle';ui();return}
   setBonus(data.bonus);setScore(data.score);
   if(data.result==='lose'){
-    ser={...ser,cards:[...(ser.cards||[]),data.card],stake:0};drawSeries(true);phase='idle';lastWin=0;
+    ser={...ser,cards:[...(ser.cards||[]),data.card],stake:0,can_next:false};drawSeries(true);phase='idle';lastWin=0;
     msg(`<span>${WD.cardName(data.card)}: lower card. The win is lost. Deal again?</span>`);ui();return;
   }
   ser=data;drawSeries(true);
@@ -456,7 +489,7 @@ const step=d=>{const i=WD.BETS.indexOf(bet)+d;if(i>=0&&i<WD.BETS.length){bet=WD.
 $('minus').onclick=()=>step(-1);
 $('plus').onclick=()=>step(1);
 $('max').onclick=()=>{bet=WD.BETS[WD.BETS.length-1];ui();deal()};
-document.addEventListener('keydown',e=>{if((location.hash!=='#wild'&&location.hash!=='#solde')||e.target.matches('input'))return;if(e.key===' '||e.key==='Enter'){e.preventDefault();if(phase==='double'){const b=$('stopBtn')||$('nextBtn');if(b)b.click()}else deal()}else if(/^[1-5]$/.test(e.key)&&phase==='dealt'){held[+e.key-1]=!held[+e.key-1];renderHand()}});
+document.addEventListener('keydown',e=>{if((location.hash!=='#wild'&&location.hash!=='#solde')||e.target.matches('input'))return;if(e.key===' '||e.key==='Enter'){e.preventDefault();if(phase==='double'){const b=$('nextBtn');if(b)b.click()}else deal()}else if(/^[1-5]$/.test(e.key)&&phase==='dealt'){held[+e.key-1]=!held[+e.key-1];renderHand()}});
 
 /* ---------- top up ---------- */
 async function loadTopup(){
