@@ -383,7 +383,7 @@ async function draw(){
   if(error){msg(`<span>${WD.err(error)}</span>`);phase='idle';ui();return}
   const swap=[0,1,2,3,4].filter(i=>!held[i]);hand=data.hand;setScore(data.score);hit=data.rank;phase='idle';
   renderHand(swap);
-  if(data.win>0){lastWin=data.win;offerDouble(`<b class="win">${WD.PAY[data.rank][0]} · +${WD.coin}${WD.fmt(data.win)}</b>`,score()<MAXS);try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}
+  if(data.win>0){lastWin=data.win;lastRank=data.rank;offerDouble(`<b class="win">${WD.PAY[data.rank][0]} · +${WD.coin}${WD.fmt(data.win)}</b>`,score()<MAXS);try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}
   else msg('<span>No win this time. Deal again?</span>');
   ui();
 }
@@ -393,11 +393,34 @@ let lastWin=0,dbl=null,ser=null,flipT=null;
 function offerDouble(head,can){
   if(game==='wild'){
     msg(`${head}${can&&lastWin>0?`<div class="dblbar"><button class="go" id="dblGo">Double up ${WD.coin}${WD.fmt(lastWin)}</button><button class="keep" id="dblKeep">Collect</button></div>`:''}`);
-    const g=$('dblGo');if(g){g.onclick=startDouble;$('dblKeep').onclick=collect}
+    const g=$('dblGo');if(g){g.onclick=startSB;$('dblKeep').onclick=collect}
     return;
   }
   msg(`${head}${can&&lastWin>0?`<div class="dblbar"><button class="go" id="dblGo">Double up ${WD.coin}${WD.fmt(lastWin)}</button><button class="keep" id="dblKeep">Collect</button></div>`:''}`);
   const g=$('dblGo');if(g){g.onclick=startSeries;$('dblKeep').onclick=collect}
+}
+/* Wild Deuce double up: one card flips, SMALL (A-6) or BIG (8-K) stops it, 7 = no win no loss.
+   From a Straight or lower it is a real random card; from a Flush or higher the player wins 25 in 100 (shown on screen). */
+let lastRank=-1;
+function startSB(){
+  if(busy)return;phase='double';hit=-1;
+  $('hand').innerHTML=`<div class="flip" style="grid-template-columns:1fr"><div><div class="lbl">DOUBLE UP ${WD.coin}${WD.fmt(lastWin*2)}</div><div id="flipCard">${WD.cardHTML(rndFace(),1)}</div></div></div>`;
+  const hard=lastRank>=0&&lastRank<=8;
+  msg(`<span><b style="font-size:inherit;color:var(--gold)">SMALL</b> = A to 6 · <b style="font-size:inherit;color:var(--gold)">BIG</b> = 8 to K · 7: no win, no loss.</span><div class="dblbar"><button class="go" id="smallBtn">SMALL</button><button class="go" id="bigBtn">BIG</button></div><div style="font-size:9px;color:var(--mute);margin-top:6px">${hard?'Double up from a Flush or higher: you win 25 times out of 100.':'Double up from a Straight or lower: random card, about 50/50.'}</div>`);
+  stopFlip();flipT=setInterval(()=>{const f=$('flipCard');if(f)f.innerHTML=WD.cardHTML(rndFace(),1)},70);
+  $('smallBtn').onclick=()=>pickSB('small');$('bigBtn').onclick=()=>pickSB('big');ui();
+}
+async function pickSB(pick){
+  if(busy)return;busy=true;document.querySelectorAll('#smallBtn,#bigBtn').forEach(b=>b.disabled=true);
+  const {data,error}=await sb.rpc('double_mix',{p_pick:pick});busy=false;stopFlip();phase='idle';
+  if(error){msg(`<span>${WD.err(error)}</span>`);ui();return}
+  setScore(data.score);lastWin=data.won;
+  $('hand').innerHTML=`<div class="flip" style="grid-template-columns:1fr"><div><div class="lbl">YOU PICKED ${pick==='big'?'BIG':'SMALL'}</div>${WD.cardHTML(data.card,0,true)}</div></div>`;
+  const nm=WD.cardName(data.card);
+  if(data.result==='win'){offerDouble(`<b class="win">${nm}! Doubled +${WD.coin}${WD.fmt(data.won)}</b>`,data.can_double);try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}
+  else if(data.result==='tie')offerDouble(`<b>${nm} · 7: your ${WD.coin}${WD.fmt(data.won)} back</b>`,data.can_double);
+  else{lastWin=0;msg(`<span>${nm}. The win is lost. Deal again?</span>`)}
+  ui();
 }
 async function bigSmall(pick){
   if(busy)return;busy=true;ui();document.querySelectorAll('.dblbar button').forEach(b=>b.disabled=true);
