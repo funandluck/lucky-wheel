@@ -1,6 +1,6 @@
 // Service worker: makes the app installable and opens it fast / offline.
 // Only this site's own files are cached; game and account calls always go live.
-const CACHE = 'wild-deuce-v6';
+const CACHE = 'wild-deuce-v7';
 const FILES = ['./', './index.html', './admin.html', './style.css', './common.js', './config.js',
   './manifest.webmanifest', './admin.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 

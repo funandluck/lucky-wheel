@@ -392,8 +392,8 @@ async function draw(){
 let lastWin=0,dbl=null,ser=null,flipT=null;
 function offerDouble(head,can){
   if(game==='wild'){
-    msg(`${head}${can&&lastWin>0?`<div style="font-size:13px;color:var(--mute);margin-top:6px">Double up ${WD.coin}${WD.fmt(lastWin)}: Small = A-6 · Big = 8-K · 7 = stake back</div><div class="dblbar"><button class="go" id="dblSmall">SMALL</button><button class="go" id="dblBig">BIG</button><button class="keep" id="dblKeep">Collect</button></div>`:''}`);
-    const s1=$('dblSmall');if(s1){s1.onclick=()=>bigSmall('small');$('dblBig').onclick=()=>bigSmall('big');$('dblKeep').onclick=collect}
+    msg(`${head}${can&&lastWin>0?`<div class="dblbar"><button class="go" id="dblGo">Double up ${WD.coin}${WD.fmt(lastWin)}</button><button class="keep" id="dblKeep">Collect</button></div>`:''}`);
+    const g=$('dblGo');if(g){g.onclick=startDouble;$('dblKeep').onclick=collect}
     return;
   }
   msg(`${head}${can&&lastWin>0?`<div class="dblbar"><button class="go" id="dblGo">Double up ${WD.coin}${WD.fmt(lastWin)}</button><button class="keep" id="dblKeep">Collect</button></div>`:''}`);
@@ -414,13 +414,13 @@ async function bigSmall(pick){
 function collect(){lastWin=0;msg(`<span>Collected. Deal again?</span>`)}
 
 /* Wild Deuce: a dealer card opens, a card flips fast, tap STOP */
-const flipText=()=>`<span>Round ${dbl.round}: tap <b style="font-size:inherit;color:var(--gold)">STOP</b>. Higher than the dealer wins ${WD.coin}${WD.fmt(dbl.stake*2)} · same card: your stake back · lower: lost.</span><div class="dblbar"><button class="go" id="stopBtn" style="min-width:160px">STOP</button></div>`;
+const flipText=()=>`<span>Stop the card: <b style="font-size:inherit;color:var(--gold)">SMALL</b> = lower than the dealer, <b style="font-size:inherit;color:var(--gold)">BIG</b> = higher. Win ${WD.coin}${WD.fmt(dbl.stake*2)} · same value: stake back.</span><div class="dblbar"><button class="go" id="smallBtn">SMALL</button><button class="go" id="bigBtn">BIG</button></div>`;
 function drawFlip(r){
   const face=r?WD.cardHTML(r.card,1,true):'<div id="flipCard">'+WD.cardHTML(rndFace(),1)+'</div>';
   $('hand').innerHTML=`<div class="flip"><div><div class="lbl">DEALER</div>${WD.cardHTML(dbl.dealer,0,true)}</div><div class="vs" style="color:var(--mute);font-weight:800">vs</div><div><div class="lbl">YOU</div>${face}</div></div>`;
 }
 function rndFace(){const r=2+Math.floor(Math.random()*13),s=Math.floor(Math.random()*4);return r*10+s}
-function startFlip(){stopFlip();flipT=setInterval(()=>{const f=$('flipCard');if(f)f.innerHTML=WD.cardHTML(rndFace(),1)},70);const b=$('stopBtn');if(b)b.onclick=stopDouble}
+function startFlip(){stopFlip();flipT=setInterval(()=>{const f=$('flipCard');if(f)f.innerHTML=WD.cardHTML(rndFace(),1)},70);const a=$('smallBtn'),b=$('bigBtn');if(a){a.onclick=()=>stopDouble('small');b.onclick=()=>stopDouble('big')}}
 function stopFlip(){clearInterval(flipT);flipT=null}
 async function startDouble(){
   if(busy)return;busy=true;ui();
@@ -429,14 +429,15 @@ async function startDouble(){
   setScore(data.score);phase='double';hit=-1;dbl=data;
   drawFlip(null);msg(flipText());startFlip();ui();
 }
-async function stopDouble(){
-  if(busy||phase!=='double')return;busy=true;const b=$('stopBtn');if(b)b.disabled=true;
-  const {data,error}=await sb.rpc('double_stop');busy=false;stopFlip();
+async function stopDouble(pick){
+  if(busy||phase!=='double')return;busy=true;document.querySelectorAll('#smallBtn,#bigBtn').forEach(b=>b.disabled=true);
+  const {data,error}=await sb.rpc('double_stop_pick',{p_pick:pick});busy=false;stopFlip();
   if(error){msg(`<span>${WD.err(error)}</span>`);phase='idle';ui();return}
   setScore(data.score);phase='idle';lastWin=data.won;drawFlip(data);
-  if(data.result==='win'){offerDouble(`<b class="win">Doubled! +${WD.coin}${WD.fmt(data.won)}</b>`,data.can_double);try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}
-  else if(data.result==='tie')offerDouble(`<b>Same card · ${WD.coin}${WD.fmt(data.won)} back</b>`,data.can_double);
-  else{lastWin=0;msg('<span>Lower card. The win is lost. Deal again?</span>')}
+  const pk=data.pick==='big'?'BIG':'SMALL';
+  if(data.result==='win'){offerDouble(`<b class="win">${pk}! Doubled +${WD.coin}${WD.fmt(data.won)}</b>`,data.can_double);try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}
+  else if(data.result==='tie')offerDouble(`<b>Same value · ${WD.coin}${WD.fmt(data.won)} back</b>`,data.can_double);
+  else{lastWin=0;msg(`<span>You picked ${pk}: wrong. The win is lost. Deal again?</span>`)}
   ui();
 }
 
