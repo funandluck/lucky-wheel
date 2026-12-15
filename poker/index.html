@@ -472,9 +472,9 @@ function drawSeries(r){
 }
 function msgSeries(head){
   const can=ser.can_next;
-  if(!can){msg(`${head||''}<span>Max reached! Collecting…</span>`);setTimeout(seriesCollect,900);return}
+  if(!can){msg(`${head||''}<span>Score 420 reached! Collecting automatically…</span>`);setTimeout(seriesCollect,1200);return}
   const first=!ser.can_collect;
-  msg(`${head||'<span>Next card: <b style="font-size:inherit;color:var(--gold)">BIG</b> = higher than the card on the table · <b style="font-size:inherit;color:var(--gold)">SMALL</b> = lower. Same value: nothing changes. A always wins.</span>'}<div class="dblbar"><button class="go" id="smallBtn">SMALL</button><button class="go" id="bigBtn">BIG</button>${first?'':`<button class="keep" id="takeBtn">Collect ${WD.coin}${WD.fmt(ser.stake)}</button>`}</div>`);
+  msg(`${head||'<span>Next card: <b style="font-size:inherit;color:var(--gold)">BIG</b> = higher than the card on the table · <b style="font-size:inherit;color:var(--gold)">SMALL</b> = lower. Same value: nothing changes. A always wins. It stops by itself at score 420.</span>'}<div class="dblbar"><button class="go" id="smallBtn">SMALL</button><button class="go" id="bigBtn">BIG</button>${first?'':`<button class="keep" id="takeBtn">Collect ${WD.coin}${WD.fmt(ser.stake)}</button>`}</div>`);
   $('smallBtn').onclick=()=>seriesNext('small');$('bigBtn').onclick=()=>seriesNext('big');const t=$('takeBtn');if(t)t.onclick=seriesCollect;
 }
 async function startSeries(){
