@@ -216,7 +216,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.76.0/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
-<script src="common.js"></script>
+<script src="common.js?v=15"></script>
 <script>
 {
 const C=window.WD_CONFIG,sb=supabase.createClient(C.SUPABASE_URL,C.SUPABASE_ANON_KEY);
@@ -474,9 +474,8 @@ function msgSeries(head){
   const can=ser.can_next;
   if(!can){msg(`${head||''}<span>Max reached! Collecting…</span>`);setTimeout(seriesCollect,900);return}
   const first=!ser.can_collect;
-  msg(`${head||(first?'<span>Open the card: tap it or Next card. Higher = x2 · same = nothing changes · lower = lost. A always wins.</span>':'<span>Higher = x2 · same = nothing changes · lower = lost. A always wins.</span>')}<div class="dblbar"><button class="go" id="nextBtn">${first?'Open the card':'Next card'}</button>${first?'':`<button class="keep" id="takeBtn">Collect ${WD.coin}${WD.fmt(ser.stake)}</button>`}</div>`);
-  const n=$('nextBtn');if(n)n.onclick=seriesNext;const t=$('takeBtn');if(t)t.onclick=seriesCollect;
-  const row=document.querySelector('.series .row');if(row){row.style.cursor='pointer';row.onclick=seriesNext}
+  msg(`${head||'<span>Next card: <b style="font-size:inherit;color:var(--gold)">BIG</b> = higher than the card on the table · <b style="font-size:inherit;color:var(--gold)">SMALL</b> = lower. Same value: nothing changes. A always wins.</span>'}<div class="dblbar"><button class="go" id="smallBtn">SMALL</button><button class="go" id="bigBtn">BIG</button>${first?'':`<button class="keep" id="takeBtn">Collect ${WD.coin}${WD.fmt(ser.stake)}</button>`}</div>`);
+  $('smallBtn').onclick=()=>seriesNext('small');$('bigBtn').onclick=()=>seriesNext('big');const t=$('takeBtn');if(t)t.onclick=seriesCollect;
 }
 async function startSeries(){
   if(busy)return;busy=true;ui();
@@ -484,14 +483,14 @@ async function startSeries(){
   if(error){msg(`<span>${WD.err(error)}</span>`);ui();return}
   ser=data;setScore(data.score);setBonus(data.bonus);phase='double';hit=-1;drawSeries(true);msgSeries();ui();
 }
-async function seriesNext(){
-  if(busy)return;busy=true;$('nextBtn')&&($('nextBtn').disabled=true);
-  const {data,error}=await sb.rpc('solde_next');busy=false;
+async function seriesNext(pick){
+  if(busy)return;busy=true;document.querySelectorAll('#smallBtn,#bigBtn,#takeBtn').forEach(b=>b.disabled=true);
+  const {data,error}=await sb.rpc('solde_next',{p_pick:pick});busy=false;
   if(error){msg(`<span>${WD.err(error)}</span>`);phase='idle';ui();return}
   setBonus(data.bonus);setScore(data.score);
   if(data.result==='lose'){
     ser={...ser,cards:[...(ser.cards||[]),data.card],stake:0,can_next:false};drawSeries(true);phase='idle';lastWin=0;
-    msg(`<span>${WD.cardName(data.card)}: lower card. The win is lost. Deal again?</span>`);ui();return;
+    msg(`<span>${WD.cardName(data.card)}: you picked ${data.pick==='big'?'BIG':'SMALL'}, wrong. The win is lost. Deal again?</span>`);ui();return;
   }
   ser=data;drawSeries(true);
   let head=data.result==='win'?`<b class="win">${WD.cardName(data.card)} · x2!</b>`:`<b>${WD.cardName(data.card)} · same card</b>`;
@@ -513,7 +512,7 @@ const step=d=>{const i=WD.BETS.indexOf(bet)+d;if(i>=0&&i<WD.BETS.length){bet=WD.
 $('minus').onclick=()=>step(-1);
 $('plus').onclick=()=>step(1);
 $('max').onclick=()=>{bet=WD.BETS[WD.BETS.length-1];ui();deal()};
-document.addEventListener('keydown',e=>{if((location.hash!=='#wild'&&location.hash!=='#solde')||e.target.matches('input'))return;if(e.key===' '||e.key==='Enter'){e.preventDefault();if(phase==='double'){const b=$('nextBtn');if(b)b.click()}else deal()}else if(/^[1-5]$/.test(e.key)&&phase==='dealt'){held[+e.key-1]=!held[+e.key-1];renderHand()}});
+document.addEventListener('keydown',e=>{if((location.hash!=='#wild'&&location.hash!=='#solde')||e.target.matches('input'))return;if(e.key===' '||e.key==='Enter'){e.preventDefault();if(phase==='double'){const b=$('bigBtn');if(b&&phase==='double'&&game==='solde')b.click()}else deal()}else if(/^[1-5]$/.test(e.key)&&phase==='dealt'){held[+e.key-1]=!held[+e.key-1];renderHand()}});
 
 /* ---------- top up ---------- */
 async function loadTopup(){

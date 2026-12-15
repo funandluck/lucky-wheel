@@ -1,9 +1,9 @@
 // Shared helpers for the player app and the admin panel
 window.WD = (() => {
   const PAY = [
-    ['Four deuces + joker', 0], ['Royal flush', 150], ['Four deuces', 0], ['Wild royal flush', 0],
-    ['Five of a kind', 0], ['Straight flush', 25], ['Four of a kind', 4], ['Full house', 3],
-    ['Flush', 2.5], ['Straight', 2], ['Three of a kind', 1.5], ['Two pair', 1]];  // must match pay() in schema.sql
+    ['Four deuces + joker', 0], ['Royal flush', 500], ['Four deuces', 0], ['Wild royal flush', 0],
+    ['Five of a kind', 0], ['Straight flush', 100], ['Four of a kind', 50], ['Full house', 10],
+    ['Flush', 6], ['Straight', 4], ['Three of a kind', 2], ['Two pair', 1]];  // must match pay() in schema.sql
   const SUIT = ['♠', '♥', '♦', '♣'], RN = { 11: 'J', 12: 'Q', 13: 'K', 14: 'A' };
   const coin = '<svg class="coin" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#ffc83d"/><circle cx="10" cy="10" r="9" fill="none" stroke="#b87800" stroke-width="1.4"/><circle cx="10" cy="10" r="5.6" fill="none" stroke="#b87800" stroke-width="1.4"/></svg>';
   const fmt = n => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 4 });
