@@ -131,7 +131,7 @@ function drawUsers(){
   const q=$('q').value.trim().toLowerCase(),list=users.filter(u=>u.username.includes(q));
   $('users').innerHTML=list.length?list.map(u=>`<article class="item" data-id="${E(u.id)}">
     <div class="row"><span class="who">${E(u.username)} ${u.banned?'<span class="st blocked">blocked</span>':''}</span><span class="money">${WD.coin}${F(u.credits)}</span></div>
-    <div class="meta">Total ${WD.coin}${F(u.credits)} · Wild Deuce ${F(u.wild||0)} · Solde Carré ${F(u.solde||0)} · All ${WD.coin}${F((+u.credits)+(+u.wild||0)+(+u.solde||0))}</div>
+    <div class="meta">Total ${WD.coin}${F(u.credits)} · Joker Luck ${F(u.wild||0)} · Solde Carré ${F(u.solde||0)} · All ${WD.coin}${F((+u.credits)+(+u.wild||0)+(+u.solde||0))}</div>
     <div class="meta">Joined ${when(u.created_at)}</div>
     <div class="acts"><input type="number" min="0.25" step="0.25" placeholder="Amount" aria-label="Coins amount"><button class="b ok" data-a="add">+ Add</button><button class="b no" data-a="sub">− Remove</button></div>
     <div class="acts"><button class="b" data-a="zero">Set to 0</button><button class="b" data-a="ban">${u.banned?'Unblock':'Block'}</button></div>

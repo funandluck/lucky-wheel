@@ -189,7 +189,7 @@
 <!-- CHOOSE A GAME -->
 <section id="v-games" class="view hide">
   <div class="gpick">
-    <button class="gcard" data-go="wild"><div class="gi">2</div><div><h3>Wild Deuce</h3><p>Double up: Small or Big</p><div class="maxs">Max score: 420</div></div><div class="gs"><small>Score</small><b id="gsWild">0</b></div></button>
+    <button class="gcard" data-go="wild"><div class="gi">J</div><div><h3>Joker Luck</h3><p>Double up: Small or Big</p><div class="maxs">Max score: 420</div></div><div class="gs"><small>Score</small><b id="gsWild">0</b></div></button>
     <button class="gcard" data-go="solde"><div class="gi">♠</div><div><h3>Solde Carré</h3><p>Series double up · Full House &amp; Four of a kind bonus</p><div class="maxs">Max score: 420</div></div><div class="gs"><small>Score</small><b id="gsSolde">0</b></div></button>
     <p class="foot" style="margin-top:4px">Your <b>Total</b> stays in your account. Before playing, put chips from your Total into a game.</p>
   </div>
@@ -198,9 +198,9 @@
 <!-- GAME -->
 <section id="v-play" class="view hide">
  <div class="machine">
-  <div class="marq"><span id="mName">WILD DEUCE</span></div>
+  <div class="marq"><span id="mName">JOKER LUCK</span></div>
   <div class="screen">
-  <div class="sbar"><button class="bk" data-go="games" aria-label="Back to games">←</button><span class="nm" id="gName">Wild Deuce</span>
+  <div class="sbar"><button class="bk" data-go="games" aria-label="Back to games">←</button><span class="nm" id="gName">Joker Luck</span>
     <div class="sc"><small>Score · max 420</small><b id="score">0</b></div>
     <button id="loadBtn">+ Chips</button><button class="out" id="outBtn">Cash out</button></div>
   <div class="bonusrow hide" id="bonusRow"><div><small>FULL HOUSE BONUS</small><b id="bFh">5</b></div><div><small>FOUR OF A KIND BONUS</small><b id="bFoak">5</b></div></div>
@@ -248,7 +248,7 @@
 {
 const C=window.WD_CONFIG,sb=supabase.createClient(C.SUPABASE_URL,C.SUPABASE_ANON_KEY);
 const $=id=>document.getElementById(id);
-const MAXS=420,GAMES={wild:'Wild Deuce',solde:'Solde Carré'};
+const MAXS=420,GAMES={wild:'Joker Luck',solde:'Solde Carré'};
 let me=null,wal=null,game='wild',bet=(WD.BETS.includes(+localStorage.getItem('wd_bet'))?+localStorage.getItem('wd_bet'):1),hand=[null,null,null,null,null],held=[0,0,0,0,0].map(()=>false),phase='idle',hit=-1,busy=false,pollT=null;
 const score=()=>wal?+wal[game]:0;
 
