@@ -41,6 +41,7 @@
 .card.jk .big{font-size:clamp(30px,10vw,70px)}
 .card.jk .c{font-size:clamp(9px,2.4vw,15px);letter-spacing:.1em;writing-mode:vertical-rl}
 .card.back{background:repeating-linear-gradient(45deg,#5b2373 0 8px,#47195b 8px 16px);border:clamp(3px,.8vw,6px) solid var(--card)}
+.net{font-size:9px;text-align:end;padding:2px 8px 0;color:var(--mute);min-height:12px}.net.ok::before,.net.mid::before,.net.bad::before{content:'●';margin-inline-end:4px}.net.ok::before{color:#3ddc84}.net.mid::before{color:#ffc93c}.net.bad{color:#ff8a8a}.net.bad::before{color:#ff5d73}
 .card.deal{animation:flip .32s ease-out both}
 @keyframes flip{from{transform:rotateY(90deg) translateY(-10px);opacity:.3}to{transform:none;opacity:1}}
 .msg{text-align:center;min-height:52px;display:grid;place-items:center}
@@ -209,6 +210,7 @@
     <div class="hand" id="hand"></div>
     <div class="msg" id="msg"><span>Choose your bet and tap Deal</span></div>
   </div>
+  <div class="net" id="net"></div>
   </div>
   <div class="ctl">
     <div class="bet"><button id="minus" aria-label="Lower bet">−</button><div><small>Bet</small><b id="bet">1</b></div><button id="plus" aria-label="Raise bet">+</button></div>
@@ -243,10 +245,31 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.76.0/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
-<script src="common.js?v=15"></script>
+<script src="common.js?v=18"></script>
 <script>
 {
 const C=window.WD_CONFIG,sb=supabase.createClient(C.SUPABASE_URL,C.SUPABASE_ANON_KEY);
+/* every game call goes through here: a time limit (so the game never stays stuck) and a speed check */
+async function rpc(fn,args){
+  const ac=new AbortController(),t0=performance.now(),to=setTimeout(()=>ac.abort(),12000);
+  let r;
+  try{let q=sb.rpc(fn,args);if(q&&q.abortSignal)q=q.abortSignal(ac.signal);
+    r=await Promise.race([q,new Promise(res=>ac.signal.addEventListener('abort',()=>res({data:null,error:{message:'slow_net'}})))])}
+  catch(e){r={data:null,error:e}}
+  clearTimeout(to);
+  const ms=performance.now()-t0;
+  if(r.error&&(ac.signal.aborted||/abort|Failed to fetch|NetworkError|network/i.test(r.error.message||'')))r={data:null,error:{message:'slow_net'}};
+  netShow(ms,!!(r.error&&r.error.message==='slow_net'));
+  return r;
+}
+function netShow(ms,fail){
+  const n=document.getElementById('net');if(!n)return;
+  const s=fail?'bad':ms<700?'ok':ms<1800?'mid':'bad';
+  n.className='net '+s;n.textContent=fail?'Internet: no reply':`Internet: ${(ms/1000).toFixed(1)}s`+(s==='bad'?' (slow)':'');
+}
+/* keep the connection to the server open, so the next Deal does not wait to reconnect */
+setInterval(()=>{if(document.hidden||!/#(wild|solde)/.test(location.hash))return;
+  fetch(C.SUPABASE_URL+'/rest/v1/',{method:'HEAD',headers:{apikey:C.SUPABASE_ANON_KEY},cache:'no-store'}).catch(()=>{})},20000);
 const $=id=>document.getElementById(id);
 const MAXS=420,GAMES={wild:'Joker Luck',solde:'Solde Carré'};
 let me=null,wal=null,game='wild',bet=(WD.BETS.includes(+localStorage.getItem('wd_bet'))?+localStorage.getItem('wd_bet'):1),hand=[null,null,null,null,null],held=[0,0,0,0,0].map(()=>false),phase='idle',hit=-1,busy=false,pollT=null;
@@ -306,7 +329,7 @@ async function loadMe(){
 let dbErr='';
 async function loadWallet(){
   if(!me)return;
-  const {data,error}=await sb.rpc('my_wallet');
+  const {data,error}=await rpc('my_wallet');
   if(data){wal=data;me.credits=data.total;dbErr=''}
   else if(error){dbErr=/my_wallet|function|schema cache/i.test(error.message||'')?'The game database is not updated yet: run upgrade-2games.sql in the POKER Supabase project.':WD.err(error)}
   paintMe();
@@ -344,7 +367,7 @@ $('loadForm').onsubmit=async e=>{
   if(!(a>0))return $('lmErr').textContent='Write how many chips.';
   if(a>+me.credits)return $('lmErr').textContent='Not enough in your Total. Tap + at the top to add coins.';
   if(score()+a>MAXS)return $('lmErr').textContent=`Max score is 420. You can add up to ${WD.fmt(Math.floor((MAXS-score())*100)/100)}.`;
-  const {data,error}=await sb.rpc('load_chips',{p_game:game,p_amount:a});
+  const {data,error}=await rpc('load_chips',{p_game:game,p_amount:a});
   if(error)return $('lmErr').textContent=WD.err(error);
   wal=data;me.credits=data.total;paintMe();$('loadModal').classList.add('hide');toast(`+${WD.fmt(a)} chips in ${GAMES[game]}. Good luck!`);
   if(phase==='idle')msg('<span>Choose your bet and tap Deal</span>');
@@ -352,7 +375,7 @@ $('loadForm').onsubmit=async e=>{
 $('loadBtn').onclick=()=>{if(phase==='dealt'||phase==='double'||busy)return toast('Finish this hand first.');openLoad()};
 $('outBtn').onclick=async()=>{
   if(busy)return;if(phase==='dealt')return toast('Finish this hand first.');
-  busy=true;const {data,error}=await sb.rpc('cash_out',{p_game:game});busy=false;
+  busy=true;const {data,error}=await rpc('cash_out',{p_game:game});busy=false;
   if(error){toast(WD.err(error));return}
   const got=+data.total-+me.credits;wal=data;me.credits=data.total;phase='idle';lastWin=0;hand=[null,null,null,null,null];hit=-1;renderHand();ui();
   msg(`<span>+${WD.fmt(got)} moved to your Total.</span>`);
@@ -371,12 +394,12 @@ const msg=h=>$('msg').innerHTML=h;
 async function resume(){
   ui();if(phase!=='idle')return;
   await loadWallet();
-  const {data}=await sb.rpc('current_hand');
+  const {data}=await rpc('current_hand');
   if(data){
     if(data.game!==game){location.hash=data.game;return}
     hand=data.hand;bet=+data.bet;held=[false,false,false,false,false];phase='dealt';hit=data.rank;renderHand();msg('<span>Your last hand is back. Hold and Draw.</span>');ui();return;
   }
-  const {data:od}=await sb.rpc('open_double');
+  const {data:od}=await rpc('open_double');
   if(od&&od.game===game){if(game==='wild'){dbl=od;phase='double';drawFlip(null);msg(flipText());startFlip()}else{ser=od;phase='double';drawSeries(null);msgSeries()}ui();return}
   renderHand();
   if(wal&&score()>=MAXS)msg('<span>Max score 420 reached. Tap <b style="font-size:inherit;color:var(--gold)">Cash out</b> to move it to your Total.</span>');
@@ -390,8 +413,10 @@ async function deal(){
   if(score()>=MAXS){msg('<span>Max score 420 reached. Tap <b style="font-size:inherit;color:var(--gold)">Cash out</b> to move it to your Total.</span>');return}
   if(score()<bet){msg('<span>Not enough chips. Tap <b style="font-size:inherit;color:var(--gold)">+ Chips</b>.</span>');return}
   busy=true;ui();
-  const {data,error}=await sb.rpc('deal',{p_bet:bet,p_game:game});busy=false;
-  if(error){if(/finish_double/.test(error.message||'')){phase='idle';const {data:od}=await sb.rpc('open_double');if(od&&od.game==='solde'){ser=od;phase='double';drawSeries(null);msgSeries();ui();return}}msg(`<span>${WD.err(error)}</span>`);ui();return}
+  held=[false,false,false,false,false];$('hand').innerHTML=[0,1,2,3,4].map(i=>`<button class="slot" data-i="${i}" disabled>${WD.cardHTML(null,i)}</button>`).join('');msg('<span>Dealing…</span>');
+  const {data,error}=await rpc('deal',{p_bet:bet,p_game:game});busy=false;
+  if(error&&error.message==='slow_net'){phase='idle';msg(`<span>${WD.err(error)}</span>`);ui();await resume();return}
+  if(error){if(/finish_double/.test(error.message||'')){phase='idle';const {data:od}=await rpc('open_double');if(od&&od.game==='solde'){ser=od;phase='double';drawSeries(null);msgSeries();ui();return}}msg(`<span>${WD.err(error)}</span>`);ui();return}
   hand=data.hand;bet=+data.bet;setScore(data.score);held=autoHold(hand,data.rank);phase='dealt';hit=data.rank;
   renderHand([0,1,2,3,4]);msg(data.rank>=0&&WD.PAY[data.rank][1]>0?`<b>${WD.PAY[data.rank][0]}</b>`:'<span>Tap cards to hold, then Draw</span>');ui();
 }
@@ -406,7 +431,9 @@ function autoHold(h,rk){
 }
 async function draw(){
   busy=true;ui();
-  const {data,error}=await sb.rpc('draw',{p_held:held});busy=false;
+  $('hand').querySelectorAll('.slot').forEach((el,i)=>{if(!held[i])el.innerHTML='<span class="tag">HELD</span>'+WD.cardHTML(null,i)});msg('<span>Drawing…</span>');
+  const {data,error}=await rpc('draw',{p_held:held});busy=false;
+  if(error&&error.message==='slow_net'){phase='idle';msg(`<span>${WD.err(error)}</span>`);ui();await resume();return}
   if(error){msg(`<span>${WD.err(error)}</span>`);phase='idle';ui();return}
   const swap=[0,1,2,3,4].filter(i=>!held[i]);hand=data.hand;setScore(data.score);hit=data.rank;phase='idle';
   renderHand(swap);
@@ -439,7 +466,7 @@ function startSB(){
 }
 async function pickSB(pick){
   if(busy)return;busy=true;document.querySelectorAll('#smallBtn,#bigBtn').forEach(b=>b.disabled=true);
-  const {data,error}=await sb.rpc('double_mix',{p_pick:pick});busy=false;stopFlip();phase='idle';
+  const {data,error}=await rpc('double_mix',{p_pick:pick});busy=false;stopFlip();phase='idle';
   if(error){msg(`<span>${WD.err(error)}</span>`);ui();return}
   setScore(data.score);lastWin=data.won;
   $('hand').innerHTML=`<div class="flip" style="grid-template-columns:1fr"><div><div class="lbl">YOU PICKED ${pick==='big'?'BIG':'SMALL'}</div>${WD.cardHTML(data.card,0,true)}</div></div>`;
@@ -451,7 +478,7 @@ async function pickSB(pick){
 }
 async function bigSmall(pick){
   if(busy)return;busy=true;ui();document.querySelectorAll('.dblbar button').forEach(b=>b.disabled=true);
-  const {data,error}=await sb.rpc('double_bet',{p_pick:pick});busy=false;
+  const {data,error}=await rpc('double_bet',{p_pick:pick});busy=false;
   if(error){msg(`<span>${WD.err(error)}</span>`);phase='idle';ui();return}
   setScore(data.score);hit=-1;lastWin=data.won;
   $('hand').innerHTML=`<div class="flip" style="grid-template-columns:1fr"><div><div class="lbl">${pick==='big'?'YOU PICKED BIG':'YOU PICKED SMALL'}</div>${WD.cardHTML(data.card,0,true)}</div></div>`;
@@ -474,14 +501,14 @@ function startFlip(){stopFlip();flipT=setInterval(()=>{const f=$('flipCard');if(
 function stopFlip(){clearInterval(flipT);flipT=null}
 async function startDouble(){
   if(busy)return;busy=true;ui();
-  const {data,error}=await sb.rpc('double_start');busy=false;
+  const {data,error}=await rpc('double_start');busy=false;
   if(error){msg(`<span>${WD.err(error)}</span>`);ui();return}
   setScore(data.score);phase='double';hit=-1;dbl=data;
   drawFlip(null);msg(flipText());startFlip();ui();
 }
 async function stopDouble(pick){
   if(busy||phase!=='double')return;busy=true;document.querySelectorAll('#smallBtn,#bigBtn').forEach(b=>b.disabled=true);
-  const {data,error}=await sb.rpc('double_stop_pick',{p_pick:pick});busy=false;stopFlip();
+  const {data,error}=await rpc('double_stop_pick',{p_pick:pick});busy=false;stopFlip();
   if(error){msg(`<span>${WD.err(error)}</span>`);phase='idle';ui();return}
   setScore(data.score);phase='idle';lastWin=data.won;drawFlip(data);
   const pk=data.pick==='big'?'BIG':'SMALL';
@@ -501,18 +528,19 @@ function msgSeries(head){
   const can=ser.can_next;
   if(!can){msg(`${head||''}<span>Score 420 reached! Collecting automatically…</span>`);setTimeout(seriesCollect,1200);return}
   const first=!ser.can_collect;
-  msg(`${head||'<span>Next card: <b style="font-size:inherit;color:var(--gold)">BIG</b> = higher than the card on the table · <b style="font-size:inherit;color:var(--gold)">SMALL</b> = lower. Same value: nothing changes. A always wins. It stops by itself at score 420.</span>'}<div class="dblbar"><button class="go" id="smallBtn">SMALL</button><button class="go" id="bigBtn">BIG</button>${first?'':`<button class="keep" id="takeBtn">Collect ${WD.coin}${WD.fmt(ser.stake)}</button>`}</div><div style="font-size:9px;color:var(--mute);margin-top:6px">Solde Carré double up: you win about 45 times out of 100.</div>`);
+  msg(`${head||'<span>Next card: <b style="font-size:inherit;color:var(--gold)">BIG</b> = higher than the card on the table · <b style="font-size:inherit;color:var(--gold)">SMALL</b> = lower. Same value: nothing changes. A always wins. It stops by itself at score 420.</span>'}<div class="dblbar"><button class="go" id="smallBtn">SMALL</button><button class="go" id="bigBtn">BIG</button>${ser.changes_left>0?`<button class="keep" id="chgBtn">Change card (${ser.changes_left})</button>`:''}${first?'':`<button class="keep" id="takeBtn">Collect ${WD.coin}${WD.fmt(ser.stake)}</button>`}</div><div style="font-size:9px;color:var(--mute);margin-top:6px">Solde Carré double up: you win about 30 times out of 100.</div>`);
   $('smallBtn').onclick=()=>seriesNext('small');$('bigBtn').onclick=()=>seriesNext('big');const t=$('takeBtn');if(t)t.onclick=seriesCollect;
+  const ch=$('chgBtn');if(ch)ch.onclick=seriesChange;
 }
 async function startSeries(){
   if(busy)return;busy=true;ui();
-  const {data,error}=await sb.rpc('solde_start');busy=false;
+  const {data,error}=await rpc('solde_start');busy=false;
   if(error){msg(`<span>${WD.err(error)}</span>`);ui();return}
   ser=data;setScore(data.score);setBonus(data.bonus);phase='double';hit=-1;drawSeries(true);msgSeries();ui();
 }
 async function seriesNext(pick){
   if(busy)return;busy=true;document.querySelectorAll('#smallBtn,#bigBtn,#takeBtn').forEach(b=>b.disabled=true);
-  const {data,error}=await sb.rpc('solde_next',{p_pick:pick});busy=false;
+  const {data,error}=await rpc('solde_next',{p_pick:pick});busy=false;
   if(error){msg(`<span>${WD.err(error)}</span>`);phase='idle';ui();return}
   setBonus(data.bonus);setScore(data.score);
   if(data.result==='lose'){
@@ -525,9 +553,16 @@ async function seriesNext(pick){
   else if(data.result==='win')try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}
   msgSeries(head);ui();
 }
+async function seriesChange(){
+  if(busy)return;busy=true;document.querySelectorAll('#smallBtn,#bigBtn,#chgBtn,#takeBtn').forEach(b=>b.disabled=true);
+  const {data,error}=await rpc('solde_change');busy=false;
+  if(error){msg(`<span>${WD.err(error)}</span>`);ui();return}
+  ser=data;setBonus(data.bonus);drawSeries(true);
+  msgSeries(`<b>New card: ${WD.cardName(data.changed)}</b>`);ui();
+}
 async function seriesCollect(){
   if(busy)return;busy=true;
-  const {data,error}=await sb.rpc('solde_collect');busy=false;
+  const {data,error}=await rpc('solde_collect');busy=false;
   if(error){msg(`<span>${WD.err(error)}</span>`);phase='idle';ui();return}
   setScore(data.score);setBonus(data.bonus);phase='idle';lastWin=0;
   msg(`<span>+${WD.coin}${WD.fmt(data.collected)} collected. Deal again?</span>`);ui();

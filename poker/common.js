@@ -41,6 +41,7 @@ window.WD = (() => {
     finish_double: 'Finish the double up first.',
     must_double: 'Open the card first, then you can collect.',
     bad_pick: 'Pick Small or Big.',
+    slow_net: 'The internet is slow right now. Your game is safe. Try again.', no_changes_left: 'No more changes for this double up.',
     not_enough_total: 'Not enough in your Total. Tap + at the top to add coins.',
     not_enough_score: 'Not enough chips in this game. Tap + Chips.',
     over_max_score: 'Max score is 420. Put fewer chips.',
