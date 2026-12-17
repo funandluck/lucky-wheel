@@ -245,7 +245,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.76.0/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
-<script src="common.js?v=18"></script>
+<script src="common.js?v=19"></script>
 <script>
 {
 const C=window.WD_CONFIG,sb=supabase.createClient(C.SUPABASE_URL,C.SUPABASE_ANON_KEY);
@@ -289,7 +289,10 @@ function show(v){
   if(v!=='')stopDemo();else startDemo();
   scrollTo(0,0);
 }
-const route=()=>show(location.hash.slice(1));
+let lastView='';
+const route=()=>{const v=location.hash.slice(1);
+  if(lastView==='solde'&&v!=='solde'&&me)rpc('solde_leave');   // leaving Solde Carré: the double up goes back to normal
+  lastView=v;show(v)};
 addEventListener('hashchange',route);
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){location.hash=g.dataset.go}});
 $('playBtn').onclick=()=>location.hash=me?'games':'login';
@@ -528,7 +531,7 @@ function msgSeries(head){
   const can=ser.can_next;
   if(!can){msg(`${head||''}<span>Score 420 reached! Collecting automatically…</span>`);setTimeout(seriesCollect,1200);return}
   const first=!ser.can_collect;
-  msg(`${head||'<span>Next card: <b style="font-size:inherit;color:var(--gold)">BIG</b> = higher than the card on the table · <b style="font-size:inherit;color:var(--gold)">SMALL</b> = lower. Same value: nothing changes. A always wins. It stops by itself at score 420.</span>'}<div class="dblbar"><button class="go" id="smallBtn">SMALL</button><button class="go" id="bigBtn">BIG</button>${ser.changes_left>0?`<button class="keep" id="chgBtn">Change card (${ser.changes_left})</button>`:''}${first?'':`<button class="keep" id="takeBtn">Collect ${WD.coin}${WD.fmt(ser.stake)}</button>`}</div><div style="font-size:9px;color:var(--mute);margin-top:6px">Solde Carré double up: you win about 30 times out of 100.</div>`);
+  msg(`${head||'<span>Next card: <b style="font-size:inherit;color:var(--gold)">BIG</b> = higher than the card on the table · <b style="font-size:inherit;color:var(--gold)">SMALL</b> = lower. Same value: nothing changes. A always wins. It stops by itself at score 420.</span>'}<div class="dblbar"><button class="go" id="smallBtn">SMALL</button><button class="go" id="bigBtn">BIG</button>${ser.changes_left>0?`<button class="keep" id="chgBtn">Change card (${ser.changes_left})</button>`:''}${first?'':`<button class="keep" id="takeBtn">Collect ${WD.coin}${WD.fmt(ser.stake)}</button>`}</div><div style="font-size:9px;color:var(--mute);margin-top:6px">Solde Carré double up: you win about ${ser.win_rate||30} times out of 100.</div>`);
   $('smallBtn').onclick=()=>seriesNext('small');$('bigBtn').onclick=()=>seriesNext('big');const t=$('takeBtn');if(t)t.onclick=seriesCollect;
   const ch=$('chgBtn');if(ch)ch.onclick=seriesChange;
 }
