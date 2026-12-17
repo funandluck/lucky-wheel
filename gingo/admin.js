@@ -35,8 +35,91 @@
     boot();
   };
 
+  // ------------------------------------------------ new order alerts
+  let seenPending = null; // ids of pending orders already alerted
+  let reg = null;
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r => { reg = r; }).catch(() => {});
+  const notifOK = () => 'Notification' in window && Notification.permission === 'granted';
+  const b64ToBytes = b64 => { const p = '='.repeat((4 - b64.length % 4) % 4); const r = atob((b64 + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, c => c.charCodeAt(0)); };
+  const pushOK = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  async function mySub() { try { const r = reg || await navigator.serviceWorker.ready; return r && await r.pushManager.getSubscription(); } catch { return null; } }
+  async function notifLabel() {
+    const b = $('#notifBtn'), t = $('#notifTest');
+    if (!('Notification' in window)) { b.hidden = true; t.hidden = true; return; }
+    const sub = pushOK() ? await mySub() : null;
+    b.textContent = sub && notifOK() ? '🔕 طفّي الإشعارات' : Notification.permission === 'denied' ? '🔕 الإشعارات مسكّرة' : '🔔 شغّل الإشعارات';
+    t.hidden = !(sub && notifOK());
+  }
+  $('#notifBtn').onclick = async () => {
+    if (!('Notification' in window)) return;
+    if (Notification.permission === 'denied') return toast('الإشعارات مسكّرة من إعدادات التلفون لهالموقع. فتّحها وارجع.');
+    const old = pushOK() ? await mySub() : null;
+    if (old && notifOK()) {   // turn off
+      await api('push-remove', { endpoint: old.endpoint }).catch(() => {});
+      await old.unsubscribe().catch(() => {});
+      toast('انطفت الإشعارات'); return notifLabel();
+    }
+    beep();
+    const perm = await Notification.requestPermission().catch(() => 'default');
+    if (perm !== 'granted') { toast('لازم تكبس Allow'); return notifLabel(); }
+    if (!pushOK() || !window.GINGO_VAPID) { toast('الإشعار رح يجيك بس والصفحة مفتوحة (ما في VAPID key بـ config.js)'); return notifLabel(); }
+    try {
+      const r = reg || await navigator.serviceWorker.ready;
+      const sub = await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(window.GINGO_VAPID) });
+      await api('push-save', { sub: sub.toJSON() });
+      toast('تمام ✓ رح يجيك إشعار مع كل طلب، حتى والتطبيق مسكّر');
+    } catch (e) { toast('ما زبط: ' + (e.message || e)); }
+    notifLabel();
+  };
+  $('#notifTest').onclick = async e => {
+    e.target.disabled = true;
+    try { const r = await api('push-test', {}); toast(r && r.sent ? `انبعت إشعار تجربة لـ ${r.sent} ${r.sent > 1 ? 'أجهزة' : 'جهاز'} ✓` : 'انبعت، بس ما في جهاز مسجّل'); } catch {}
+    e.target.disabled = false;
+  };
+  let actx = null;
+  function beep() {
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      [0, .22, .44].forEach((t, i) => {
+        const o = actx.createOscillator(), g = actx.createGain();
+        o.frequency.value = [880, 1175, 1568][i]; o.connect(g); g.connect(actx.destination);
+        const t0 = actx.currentTime + t;
+        g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(.35, t0 + .02); g.gain.exponentialRampToValueAtTime(.0001, t0 + .2);
+        o.start(t0); o.stop(t0 + .22);
+      });
+    } catch {}
+  }
+  let titleT = null; const baseTitle = document.title;
+  function flashTitle(n) {
+    clearInterval(titleT); let on = false;
+    titleT = setInterval(() => { document.title = (on = !on) ? `🔔 (${n}) طلب جديد` : baseTitle; }, 900);
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { clearInterval(titleT); document.title = baseTitle; } });
+  function checkNewOrders() {
+    const pend = data.orders.filter(o => o.gameNo === data.state.gameNo && o.status === 'pending');
+    const bar = $('#newBar');
+    bar.hidden = !pend.length;
+    if (pend.length) $('#newBarText').textContent = `🔔 في ${pend.length} ${pend.length > 1 ? 'طلبات ناطرة' : 'طلب ناطر'} · شوف الـ Whish وأكّد`;
+    if (seenPending === null) { seenPending = new Set(pend.map(o => o.id)); return; } // first load: no alert for old ones
+    const fresh = pend.filter(o => !seenPending.has(o.id));
+    pend.forEach(o => seenPending.add(o.id));
+    if (!fresh.length) return;
+    beep();
+    if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    if (document.hidden) flashTitle(pend.length);
+    const o = fresh[fresh.length - 1];
+    const body = fresh.length > 1 ? `${fresh.length} طلبات جديدة · آخرها ${o.name} · ${fmt(o.total)}`
+      : `${o.name} طلب ${o.count} ${o.count > 1 ? 'أوراق' : 'ورقة'} · ${fmt(o.total)} · شوف الـ Whish وأكّد`;
+    toast('🔔 ' + body);
+    if (notifOK()) {
+      const opts = { body, tag: 'gingo-order', renotify: true, icon: 'icons/icon-192.png', badge: 'icons/favicon-32.png', vibrate: [200, 100, 200] };
+      try { if (reg && reg.showNotification) reg.showNotification('GINGO · طلب ورقة جديد', opts); else new Notification('GINGO · طلب ورقة جديد', opts); } catch {}
+    }
+  }
+  $('#newBarBtn').onclick = () => { tab = 'orders'; $('#q').value = ''; renderTab(); $('#tabs').scrollIntoView({ behavior: 'smooth' }); };
+
   async function refresh() {
-    try { data = await api('data'); render(); } catch {}
+    try { data = await api('data'); render(); checkNewOrders(); } catch {}
   }
   let rt; const refreshSoon = () => { clearTimeout(rt); rt = setTimeout(refresh, 250); };
 
@@ -131,7 +214,9 @@
 
   function boot() {
     $('#loginBox').hidden = true; $('#app').hidden = false;
+    notifLabel();
     refresh();
+    setInterval(refresh, 30000); // in case a live message was missed
     const es = new EventSource('/events');
     es.addEventListener('admin', refreshSoon);
     es.addEventListener('state', refreshSoon);

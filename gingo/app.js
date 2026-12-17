@@ -279,10 +279,10 @@
     });
   }
 
-  function confetti() {
-    const box = $('#confetti'); box.innerHTML = '';
+  function confetti(id = 'confetti', n = 70) {
+    const box = $('#' + id); box.innerHTML = '';
     const cs = ['#f4c542', '#e23b4a', '#2fa86b', '#2f80d1', '#fff'];
-    for (let i = 0; i < 70; i++) {
+    for (let i = 0; i < n; i++) {
       const p = document.createElement('i');
       p.style.left = Math.random() * 100 + '%';
       p.style.background = cs[i % cs.length];
@@ -292,28 +292,59 @@
     }
   }
 
-  function winPopup(w) {
-    const myIds = new Set(myOrders.filter(o => o.current).flatMap(o => o.cards.map(c => c.id)));
-    const mine = w.winners.filter(x => myIds.has(x.cardId));
+  function closablePop(el, btnSel, ms) {
+    el.hidden = false;
+    return new Promise(res => {
+      const btn = el.querySelector(btnSel);
+      const done = () => { el.hidden = true; clearTimeout(t); btn.onclick = null; res(); };
+      const t = setTimeout(done, ms);
+      btn.onclick = done;
+    });
+  }
+
+  function myCardIds() { return new Set(myOrders.filter(o => o.current).flatMap(o => o.cards.map(c => c.id))); }
+
+  // full card: a big BINGO popup with the amount, for everyone
+  function bingoPopup(w) {
+    const mine = w.winners.filter(x => myCardIds().has(x.cardId));
     const names = w.winners.map(x => `<bdi>${esc(x.name)}</bdi>`).join(' و ');
     if (mine.length) {
-      $('#winTitle').textContent = '🏆 مبروك! ربحت';
-      $('#winBody').innerHTML = `${PRIZE_NAME[w.prize]} بالورقة ${mine.map(x => '#' + x.cardId).join('، ')}<br>جايزتك <b>${fmt(w.share * mine.length)}</b>` +
+      $('#bingoSub').textContent = '🏆 مبروك! ربحت الورقة كاملة';
+      $('#bingoAmt').textContent = fmt(w.share * mine.length);
+      $('#bingoNames').innerHTML = `بالورقة ${mine.map(x => '#' + x.cardId).join('، ')}` +
+        (w.winners.length > 1 ? `<small>الجايزة ${fmt(w.total)} انقسمت عَ ${w.winners.length} أوراق</small>` : '') +
+        '<small>الأدمن رح يتواصل معك عَ رقمك</small>';
+    } else {
+      $('#bingoSub').textContent = 'الورقة كاملة!';
+      $('#bingoAmt').textContent = fmt(w.total);
+      $('#bingoNames').innerHTML = `${names} ${w.winners.length > 1 ? 'ربحوا' : 'ربح'}` +
+        (w.winners.length > 1 ? `<small>مقسومة بالتساوي · كل واحد ${fmt(w.share)}</small>` : '');
+    }
+    confetti('confetti2', 120);
+    if (navigator.vibrate) navigator.vibrate([300, 120, 300, 120, 500]);
+    return closablePop($('#bingoPop'), '[data-closebingo]', 12000);
+  }
+
+  // line or 4 corners: a popup for everyone, so all players know it was won
+  function winPopup(w) {
+    if (w.prize === 'full') return bingoPopup(w);
+    const mine = w.winners.filter(x => myCardIds().has(x.cardId));
+    const names = w.winners.map(x => `<bdi>${esc(x.name)}</bdi>`).join(' و ');
+    const left = ['line', 'corners', 'full'].filter(k => !(view && view.awarded.includes(k)));
+    if (mine.length) {
+      $('#winTitle').innerHTML = `<div class="win-kicker">🏆 مبروك!</div>ربحت ${PRIZE_NAME[w.prize]}`;
+      $('#winBody').innerHTML = `بالورقة ${mine.map(x => '#' + x.cardId).join('، ')}<br>جايزتك <b>${fmt(w.share * mine.length)}</b>` +
         (w.winners.length > 1 ? `<br><small>الجايزة ${fmt(w.total)} انقسمت عَ ${w.winners.length} أوراق</small>` : '') +
         '<br><small>الأدمن رح يتواصل معك عَ رقمك</small>';
     } else {
-      $('#winTitle').textContent = `🎉 ${PRIZE_NAME[w.prize]}!`;
-      $('#winBody').innerHTML = `${names} ${w.winners.length > 1 ? 'ربحوا' : 'ربح'} <b>${fmt(w.total)}</b>` +
-        (w.winners.length > 1 ? `<br><small>مقسومة بالتساوي · كل واحد ${fmt(w.share)}</small>` : '');
+      $('#winTitle').innerHTML = `<div class="win-kicker">📣 في رابح!</div>${w.prize === 'line' ? '🎉 خط واحد!' : '🎉 ٤ زوايا!'}`;
+      $('#winBody').innerHTML = `${names} ${w.winners.length > 1 ? 'ربحوا' : 'ربح'} ${PRIZE_NAME[w.prize]} · <b>${fmt(w.total)}</b>` +
+        (w.winners.length > 1 ? `<br><small>مقسومة بالتساوي · كل واحد ${fmt(w.share)}</small>` : '') +
+        (left.length ? `<br><small>بعد في: ${left.map(k => PRIZE_NAME[k]).join(' و ')} · كمّلوا!</small>` : '');
     }
     confetti();
-    const el = $('#winPop');
-    el.hidden = false;
-    return new Promise(res => {
-      const done = () => { el.hidden = true; clearTimeout(t); el.querySelector('[data-closepop]').onclick = null; res(); };
-      const t = setTimeout(done, 7000);
-      el.querySelector('[data-closepop]').onclick = done;
-    });
+    if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    return closablePop($('#winPop'), '[data-closepop]', 8000);
   }
 
   // ------------------------------------------------ draw processing

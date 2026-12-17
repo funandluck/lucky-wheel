@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800;900&family=Bungee&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <div class="snow" id="snow" aria-hidden="true"></div>
@@ -189,6 +189,18 @@
   </div>
 </div>
 
+<!-- BINGO popup (full card) -->
+<div class="pop bingo-pop" id="bingoPop" hidden>
+  <div class="bingo-inner">
+    <div class="confetti" id="confetti2"></div>
+    <div class="bingo-word">BINGO</div>
+    <div class="bingo-sub" id="bingoSub"></div>
+    <div class="bingo-amt" id="bingoAmt"></div>
+    <div class="bingo-names" id="bingoNames"></div>
+    <button class="btn btn-gold" data-closebingo>تمام</button>
+  </div>
+</div>
+
 <!-- iPhone / iPad install guide -->
 <div class="modal" id="iosModal" hidden>
   <div class="sheet">
@@ -206,6 +218,6 @@
 
 <div class="toast" id="toast" role="status"></div>
 
-<script type="module" src="gingo-api.js" data-app="app.js"></script>
+<script type="module" src="gingo-api.js" data-app="app.js?v=3"></script>
 </body>
 </html>

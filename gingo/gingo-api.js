@@ -2,7 +2,9 @@
 // The game's own files (app.js, admin.js) still call "/api/…" and listen to "/events";
 // here those calls go to the database functions in gingo.sql, and live updates come from Supabase Realtime.
 // It uses the same Supabase project and keys as the Lucky Wheel site (../config.js).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js";
+import * as CFG from "../config.js";
+const { SUPABASE_URL, SUPABASE_ANON_KEY } = CFG;
+window.GINGO_VAPID = CFG.VAPID_PUBLIC_KEY || "";
 
 const APP = document.querySelector("script[data-app]")?.dataset.app;
 
@@ -62,6 +64,15 @@ async function route(path, query, body) {
   }
   if (path.startsWith("/api/admin/")) {
     if (!sb || !(await isAdminSession())) throw new ApiError("لازم تفوت كأدمن", 401);
+    if (path === "/api/admin/push-save")
+      return rpc("gingo_push", { p_action: "save", p_body: { sub: body.sub, fnUrl: SUPABASE_URL.replace(/\/+$/, "") + "/functions/v1/notify-gingo",
+        siteUrl: new URL("./", location.href).href } });
+    if (path === "/api/admin/push-remove") return rpc("gingo_push", { p_action: "remove", p_body: { endpoint: body.endpoint } });
+    if (path === "/api/admin/push-test") {
+      const { data, error } = await sb.functions.invoke("notify-gingo", { body: { test: true } });
+      if (error) throw new ApiError(/not found|404/i.test(error.message || "") ? "الـ function notify-gingo مش موجودة بـ Supabase" : (error.message || "خطأ"));
+      return data;
+    }
     return rpc("gingo_admin", { p_action: path.slice("/api/admin/".length), p_body: body || {} });
   }
   throw new ApiError("not found", 404);
