@@ -86,38 +86,37 @@ declare src text; n text;
 begin
   src := pg_get_functiondef('public.deal(numeric,text)'::regprocedure);
   if position('solde_touch' in src) = 0 then
-    n := replace(src, '  update machines set score = score - p_bet where user_id = me.id and game = p_game;',
-                      '  if p_game = ''solde'' then perform solde_touch(me.id); end if;' || chr(10) ||
-                      '  update machines set score = score - p_bet where user_id = me.id and game = p_game;');
+    n := replace(src, 'update machines set score = score - p_bet where user_id = me.id and game = p_game;',
+                      'if p_game = ''solde'' then perform solde_touch(me.id); end if; ' ||
+                      'update machines set score = score - p_bet where user_id = me.id and game = p_game;');
     if n = src then raise exception 'deal: line not found'; end if;
     execute n;
   end if;
 
   src := pg_get_functiondef('public.solde_next(text)'::regprocedure);
   if position('solde_touch' in src) = 0 then
-    n := replace(src, '  if solde_full(g) then raise exception ''collect_first''; end if;',
-                      '  if solde_full(g) then raise exception ''collect_first''; end if;' || chr(10) || '  perform solde_touch(g.user_id);');
+    n := replace(src, 'if solde_full(g) then raise exception ''collect_first''; end if;',
+                      'if solde_full(g) then raise exception ''collect_first''; end if; perform solde_touch(g.user_id);');
     if n = src then raise exception 'solde_next: line not found'; end if;
     execute n;
   end if;
 
   src := pg_get_functiondef('public.load_chips(text,numeric)'::regprocedure);
   if position('solde_touch' in src) = 0 then
-    n := replace(src, '  update profiles set credits = credits - p_amount where id = me.id;',
-                      '  if p_game = ''solde'' then perform solde_touch(me.id); end if;' || chr(10) ||
-                      '  update profiles set credits = credits - p_amount where id = me.id;');
-    n := replace(n, '  if p_game = ''solde'' then' || chr(10) || '    update bonus',
-                    '  if p_game = ''solde'' then' || chr(10) ||
-                    '    update machines set lref = coalesce(lref, 0) + p_amount, lat = now() where user_id = me.id and game = ''solde'';' || chr(10) ||
-                    '    update bonus');
+    n := replace(src, 'update profiles set credits = credits - p_amount where id = me.id;',
+                      'if p_game = ''solde'' then perform solde_touch(me.id); end if; ' ||
+                      'update profiles set credits = credits - p_amount where id = me.id;');
+    n := replace(n, 'update bonus set fh = fh + p_amount * bonus_rate()',
+                    'update machines set lref = coalesce(lref, 0) + p_amount, lat = now() where user_id = me.id and game = ''solde''; ' ||
+                    'update bonus set fh = fh + p_amount * bonus_rate()');
     if position('lref = coalesce' in n) = 0 or position('solde_touch' in n) = 0 then raise exception 'load_chips: line not found'; end if;
     execute n;
   end if;
 
   src := pg_get_functiondef('public.cash_out(text)'::regprocedure);
   if position('lref = null' in src) = 0 then
-    n := replace(src, '  update machines set score = 0 where user_id = me.id and game = p_game;',
-                      '  update machines set score = 0, lref = null, lat = null where user_id = me.id and game = p_game;');
+    n := replace(src, 'update machines set score = 0 where user_id = me.id and game = p_game;',
+                      'update machines set score = 0, lref = null, lat = null where user_id = me.id and game = p_game;');
     if n = src then raise exception 'cash_out: line not found'; end if;
     execute n;
   end if;
