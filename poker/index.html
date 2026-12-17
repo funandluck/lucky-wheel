@@ -433,7 +433,7 @@ function startSB(){
   if(busy)return;phase='double';hit=-1;
   $('hand').innerHTML=`<div class="flip" style="grid-template-columns:1fr"><div><div class="lbl">DOUBLE UP ${WD.coin}${WD.fmt(lastWin*2)}</div><div id="flipCard">${WD.cardHTML(rndFace(),1)}</div></div></div>`;
   const hard=lastRank>=0&&lastRank<=8;
-  msg(`<span><b style="font-size:inherit;color:var(--gold)">SMALL</b> = A to 6 · <b style="font-size:inherit;color:var(--gold)">BIG</b> = 8 to K · 7: no win, no loss.</span><div class="dblbar"><button class="go" id="smallBtn">SMALL</button><button class="go" id="bigBtn">BIG</button></div><div style="font-size:9px;color:var(--mute);margin-top:6px">${hard?'Double up from a Flush or higher: you win 25 times out of 100.':'Double up from a Straight or lower: random card, about 50/50.'}</div>`);
+  msg(`<span><b style="font-size:inherit;color:var(--gold)">SMALL</b> = A to 6 · <b style="font-size:inherit;color:var(--gold)">BIG</b> = 8 to K · 7: no win, no loss.</span><div class="dblbar"><button class="go" id="smallBtn">SMALL</button><button class="go" id="bigBtn">BIG</button></div><div style="font-size:9px;color:var(--mute);margin-top:6px">${hard?'Double up from a Flush or higher: you win 35 times out of 100.':'Double up from a Straight or lower: random card, about 50/50.'}</div>`);
   stopFlip();flipT=setInterval(()=>{const f=$('flipCard');if(f)f.innerHTML=WD.cardHTML(rndFace(),1)},70);
   $('smallBtn').onclick=()=>pickSB('small');$('bigBtn').onclick=()=>pickSB('big');ui();
 }
@@ -501,7 +501,7 @@ function msgSeries(head){
   const can=ser.can_next;
   if(!can){msg(`${head||''}<span>Score 420 reached! Collecting automatically…</span>`);setTimeout(seriesCollect,1200);return}
   const first=!ser.can_collect;
-  msg(`${head||'<span>Next card: <b style="font-size:inherit;color:var(--gold)">BIG</b> = higher than the card on the table · <b style="font-size:inherit;color:var(--gold)">SMALL</b> = lower. Same value: nothing changes. A always wins. It stops by itself at score 420.</span>'}<div class="dblbar"><button class="go" id="smallBtn">SMALL</button><button class="go" id="bigBtn">BIG</button>${first?'':`<button class="keep" id="takeBtn">Collect ${WD.coin}${WD.fmt(ser.stake)}</button>`}</div><div style="font-size:9px;color:var(--mute);margin-top:6px">Solde Carré double up: you win about 30 times out of 100.</div>`);
+  msg(`${head||'<span>Next card: <b style="font-size:inherit;color:var(--gold)">BIG</b> = higher than the card on the table · <b style="font-size:inherit;color:var(--gold)">SMALL</b> = lower. Same value: nothing changes. A always wins. It stops by itself at score 420.</span>'}<div class="dblbar"><button class="go" id="smallBtn">SMALL</button><button class="go" id="bigBtn">BIG</button>${first?'':`<button class="keep" id="takeBtn">Collect ${WD.coin}${WD.fmt(ser.stake)}</button>`}</div><div style="font-size:9px;color:var(--mute);margin-top:6px">Solde Carré double up: you win about 45 times out of 100.</div>`);
   $('smallBtn').onclick=()=>seriesNext('small');$('bigBtn').onclick=()=>seriesNext('big');const t=$('takeBtn');if(t)t.onclick=seriesCollect;
 }
 async function startSeries(){
