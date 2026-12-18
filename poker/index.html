@@ -245,7 +245,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.76.0/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
-<script src="common.js?v=19"></script>
+<script src="common.js?v=20"></script>
 <script>
 {
 const C=window.WD_CONFIG,sb=supabase.createClient(C.SUPABASE_URL,C.SUPABASE_ANON_KEY);
@@ -400,7 +400,7 @@ async function resume(){
   const {data}=await rpc('current_hand');
   if(data){
     if(data.game!==game){location.hash=data.game;return}
-    hand=data.hand;bet=+data.bet;held=[false,false,false,false,false];phase='dealt';hit=data.rank;renderHand();msg('<span>Your last hand is back. Hold and Draw.</span>');ui();return;
+    hand=data.hand;bet=+data.bet;held=autoHold(hand,data.rank);phase='dealt';hit=data.rank;renderHand();msg('<span>Your last hand is back. Hold and Draw.</span>');ui();return;
   }
   const {data:od}=await rpc('open_double');
   if(od&&od.game===game){if(game==='wild'){dbl=od;phase='double';drawFlip(null);msg(flipText());startFlip()}else{ser=od;phase='double';drawSeries(null);msgSeries()}ui();return}
@@ -453,8 +453,8 @@ function offerDouble(head,can){
     const g=$('dblGo');if(g){g.onclick=startSB;$('dblKeep').onclick=collect}
     return;
   }
-  msg(`${head}${can&&lastWin>0?`<div class="dblbar"><button class="go" id="dblGo">Double up ${WD.coin}${WD.fmt(lastWin)}</button><button class="keep" id="dblKeep">Collect</button></div>`:''}`);
-  const g=$('dblGo');if(g){g.onclick=startSeries;$('dblKeep').onclick=collect}
+  if(can&&lastWin>0){msg(head);setTimeout(()=>startSeries(head),700);return}   // straight into the double up
+  msg(head);
 }
 /* Wild Deuce double up: one card flips, SMALL (A-6) or BIG (8-K) stops it, 7 = no win no loss.
    From a Straight or lower it is a real random card; from a Flush or higher the player wins 25 in 100 (shown on screen). */
@@ -535,11 +535,12 @@ function msgSeries(head){
   $('smallBtn').onclick=()=>seriesNext('small');$('bigBtn').onclick=()=>seriesNext('big');const t=$('takeBtn');if(t)t.onclick=seriesCollect;
   const ch=$('chgBtn');if(ch)ch.onclick=seriesChange;
 }
-async function startSeries(){
+async function startSeries(head){
   if(busy)return;busy=true;ui();
   const {data,error}=await rpc('solde_start');busy=false;
-  if(error){msg(`<span>${WD.err(error)}</span>`);ui();return}
-  ser=data;setScore(data.score);setBonus(data.bonus);phase='double';hit=-1;drawSeries(true);msgSeries();ui();
+  if(error){msg(`${head||''}<span>${WD.err(error)}</span>`);ui();return}
+  ser=data;setScore(data.score);setBonus(data.bonus);phase='double';hit=-1;drawSeries(true);
+  msgSeries(head?`${head}<span>Double it: <b style="font-size:inherit;color:var(--gold)">BIG</b> = higher, <b style="font-size:inherit;color:var(--gold)">SMALL</b> = lower. Or Collect.</span>`:'');ui();
 }
 async function seriesNext(pick){
   if(busy)return;busy=true;document.querySelectorAll('#smallBtn,#bigBtn,#takeBtn').forEach(b=>b.disabled=true);
