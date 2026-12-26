@@ -283,7 +283,7 @@ function renderNav() {
   const a = (r, label, on) => `<a href="#/${r}" class="${on ? "active" : ""}">${label}</a>`;
   const pend = isAdm() ? pendingReqs().length : 0;
   const pg = livePages().map((x) => a("p/" + encodeURIComponent(x.id), `${esc(x.icon)} ${esc(x.title)}`, routeName === "p" && routeId === x.id)).join("");
-  const wl = wheelsOn() ? a("home", "Wheels", routeName !== "admin" && routeName !== "p") : isAdm() ? a("home", "Wheels (off)", routeName !== "admin" && routeName !== "p") : "";
+  const wl = wheelsOn() ? a("home", "Wheels", routeName !== "admin" && routeName !== "p") : "";   // wheels OFF: gone from the bar (for everyone)
   const html = wl + pg + (isAdm() ? a("admin", `Admin${pend ? `<span class="badge">${pend}</span>` : ""}`, routeName === "admin") : "") + installBtnHtml() + (isAdm() ? `<button id="logout" title="Log out">Log out</button>` : "");
   if (nav.dataset.h === html) return; nav.dataset.h = html; nav.innerHTML = html;
   const lo = $("#logout"); if (lo) lo.onclick = async () => { if (await askConfirm("Log out of admin?", { ok: "Log out" })) { await api.signOut(); location.hash = "#/home"; } };
