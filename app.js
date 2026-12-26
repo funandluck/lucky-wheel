@@ -166,7 +166,7 @@ function WelcomeView() {
       <h1 class="wl-big">WELCOME</h1>
       <p class="wl-sub">To our <b>Fun and Luck</b> World...</p>
       <p class="wl-enjoy">ENJOY your time !!</p>
-      ${tiles.length ? `<div class="wl-tiles">${tiles.join("")}</div>` : `<p class="muted">Come back soon 🎄</p>`}
+      ${tiles.length ? `<div class="wl-tiles">${tiles.join("")}</div>` : `<p class="muted">Come back soon 🍀</p>`}
       ${inst}
     </section>`;
     if (el.dataset.h === html) return; el.dataset.h = html; el.innerHTML = html;
@@ -286,7 +286,7 @@ function route() {
   routeName = r; routeId = id;
   if (r !== "w" || S.selWheel !== id) { S.selected.clear(); S.selWheel = id; }
   if (r === "admin" && S.user === undefined) { view = { mount: (el) => (el.innerHTML = `<div class="loading">Loading…</div>`) }; }
-  else view = r === "closed" ? { mount: (el) => (el.innerHTML = `<div class="card banner"><h2>Nothing open right now</h2><p class="muted">Come back soon 🎄</p></div>`) } : r === "welcome" ? WelcomeView() : r === "p" ? PageView(id) : r === "home" ? WheelsView() : r === "w" ? NumbersView(id) : r === "draw" ? DrawView(id) : !isAdm() ? AdminLoginView() : id ? WheelAdminView(id) : AdminView();
+  else view = r === "closed" ? { mount: (el) => (el.innerHTML = `<div class="card banner"><h2>Nothing open right now</h2><p class="muted">Come back soon 🍀</p></div>`) } : r === "welcome" ? WelcomeView() : r === "p" ? PageView(id) : r === "home" ? WheelsView() : r === "w" ? NumbersView(id) : r === "draw" ? DrawView(id) : !isAdm() ? AdminLoginView() : id ? WheelAdminView(id) : AdminView();
   $("#modalRoot").innerHTML = "";
   view.mount($("#view"));
   window.scrollTo(0, 0);

@@ -84,7 +84,7 @@ main{max-width:1180px;margin:0 auto;padding:0 16px 40px}
 
 /* ---------- boards ---------- */
 .sec-title{text-align:center;font-size:26px;margin:34px 0 16px;color:var(--gold);text-shadow:0 2px 0 rgba(0,0,0,.5)}
-.sec-title::before,.sec-title::after{content:'❄';margin:0 12px;color:var(--cream);opacity:.6;font-size:.8em}
+.sec-title::before,.sec-title::after{content:'★';margin:0 12px;color:var(--cream);opacity:.6;font-size:.8em}
 .boards{display:grid;grid-template-columns:1fr auto 1fr;align-items:stretch;gap:0;position:relative;margin-top:6px}
 .board{
   position:relative;background:linear-gradient(180deg,var(--felt),var(--felt2));border:3px solid var(--gold);

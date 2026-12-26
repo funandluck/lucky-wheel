@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "GINGO — بينغو الميلاد",
+  "name": "GINGO — بينغو",
   "short_name": "GINGO",
-  "description": "العب بينغو الميلاد واربح: خط، ٤ زوايا، والورقة كاملة",
+  "description": "العب بينغو واربح: خط، ٤ زوايا، والورقة كاملة",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "./?source=app",

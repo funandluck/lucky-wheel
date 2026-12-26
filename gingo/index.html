@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GINGO — بينغو الميلاد</title>
+<title>GINGO — بينغو</title>
 <meta name="theme-color" content="#06170f">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -15,19 +15,17 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800;900&family=Bungee&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
-<div class="snow" id="snow" aria-hidden="true"></div>
 <div class="suits" aria-hidden="true"><span>♠</span><span>♥</span><span>♦</span><span>♣</span><span>★</span><span>♥</span><span>♠</span><span>♦</span></div>
 
-<ul class="lights" aria-hidden="true" id="lights"></ul>
 
 <header class="hero">
   <h1 class="logo" aria-label="GINGO">
     <span class="ball b1">G</span><span class="ball b2">I</span><span class="ball b3">N</span><span class="ball b4">G</span><span class="ball b5">O</span>
   </h1>
-  <p class="tagline">بينغو الميلاد 🎄 العب، اربح، واحتفل</p>
+  <p class="tagline">بينغو 🍀 العب، اربح، واحتفل</p>
   <div class="hero-row">
     <span class="status-pill" id="statusPill">…</span>
     <button class="btn btn-gold btn-big" id="playBtn">🎟️ العب الآن</button>
@@ -55,7 +53,7 @@
       <p class="hint">الجوائز بتكبر مع كل ورقة بتنباع، وبتتثبّت لما يبلّش السحب.</p>
     </div>
 
-    <div class="bow" aria-hidden="true">🎀</div>
+    <div class="bow" aria-hidden="true">🍀</div>
 
     <div class="board winners">
       <div class="ribbon red">الرابحين</div>
@@ -103,7 +101,7 @@
   </section>
 </main>
 
-<footer class="foot">GINGO © <span id="year"></span> · ميلاد مجيد 🎅<br><a href="admin.html" target="_top" style="color:inherit;opacity:.7;text-decoration:none;font-size:13px">Admin</a></footer>
+<footer class="foot">GINGO © <span id="year"></span><br><a href="admin.html" target="_top" style="color:inherit;opacity:.7;text-decoration:none;font-size:13px">Admin</a></footer>
 
 <!-- Join modal -->
 <div class="modal" id="joinModal" hidden>
@@ -218,6 +216,6 @@
 
 <div class="toast" id="toast" role="status"></div>
 
-<script type="module" src="gingo-api.js" data-app="app.js?v=3"></script>
+<script type="module" src="gingo-api.js" data-app="app.js?v=4"></script>
 </body>
 </html>

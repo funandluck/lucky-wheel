@@ -1,6 +1,6 @@
 // GINGO service worker — makes the site installable and opens fast.
 // Live data comes from Supabase; only the app shell is cached.
-const CACHE = 'gingo-v4';
+const CACHE = 'gingo-v5';
 const SHELL = ['./', './index.html', './style.css', './app.js', './gingo-api.js', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 

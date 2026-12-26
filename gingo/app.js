@@ -25,6 +25,7 @@
   // ------------------------------------------------ ambient
   (function ambient() {
     const snow = $('#snow');
+    if (snow) {
     const flakes = ['❄', '❅', '❆', '•'];
     for (let i = 0; i < 46; i++) {
       const f = document.createElement('span');
@@ -37,9 +38,9 @@
       f.style.opacity = (.35 + Math.random() * .6).toFixed(2);
       snow.appendChild(f);
     }
-    const lights = $('#lights');
-    const n = Math.max(12, Math.floor(window.innerWidth / 42));
-    lights.innerHTML = '<li></li>'.repeat(n);
+    }
+    const lights = $('#lights');   // Christmas lights removed from the page
+    if (lights) lights.innerHTML = '<li></li>'.repeat(Math.max(12, Math.floor(window.innerWidth / 42)));
     $('#year').textContent = new Date().getFullYear();
   })();
 
