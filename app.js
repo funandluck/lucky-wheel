@@ -153,6 +153,28 @@ let wheelsWasOn = true;
 // only web links or a path on this site (like "poker/")
 const safeUrl = (u) => { u = String(u || "").trim(); if (/^https?:\/\//i.test(u)) return u; if (/^[\w\-./]+$/.test(u) && !u.startsWith("//")) return u; return ""; };
 
+/* ---------------- WELCOME (main page) ---------------- */
+function WelcomeView() {
+  let el = null;
+  const draw = () => {
+    if (!el) return;
+    const tiles = (wheelsOn() ? [`<a class="wl-tile" href="#/home"><span>🎡</span>Wheels</a>`] : [])
+      .concat(livePages().map((x) => `<a class="wl-tile" href="#/p/${encodeURIComponent(x.id)}"><span>${esc(x.icon || "⭐")}</span>${esc(x.title)}</a>`));
+    const inst = installBtnHtml() ? `<button class="btn gold wl-install" id="wlInstall">📲 Install the app on your phone</button>` : "";
+    const html = `<section class="welcome">
+      <div class="wl-glow" aria-hidden="true"></div>
+      <h1 class="wl-big">WELCOME</h1>
+      <p class="wl-sub">To our <b>Fun and Luck</b> World...</p>
+      <p class="wl-enjoy">ENJOY your time !!</p>
+      ${tiles.length ? `<div class="wl-tiles">${tiles.join("")}</div>` : `<p class="muted">Come back soon 🎄</p>`}
+      ${inst}
+    </section>`;
+    if (el.dataset.h === html) return; el.dataset.h = html; el.innerHTML = html;
+    const b = el.querySelector("#wlInstall"); if (b) b.onclick = () => { const n = $("#installBtn"); if (n) n.click(); };
+  };
+  return { mount: (e) => { el = e; draw(); }, update: draw, unmount: () => { el = null; } };
+}
+
 function PageView(pid) {
   let el, shownUrl = null;
   return {
@@ -253,8 +275,8 @@ async function boot() {
 
 function route() {
   let [r, id] = location.hash.replace(/^#\/?/, "").split("?")[0].split("/");
-  r = r || "home"; id = id || null;
-  if (!["home", "w", "draw", "admin", "p"].includes(r)) r = "home";
+  r = r || "welcome"; id = id || null;
+  if (!["welcome", "home", "w", "draw", "admin", "p"].includes(r)) r = "welcome";
   if ((r === "w" || r === "draw" || r === "p") && !id) r = "home";
   // wheels switched OFF: visitors go to the first open page, or see "closed"
   if (!isAdm() && !wheelsOn() && ["home", "w", "draw"].includes(r)) { const f = livePages()[0]; if (f) { r = "p"; id = f.id; } else { r = "closed"; id = null; } }
@@ -264,7 +286,7 @@ function route() {
   routeName = r; routeId = id;
   if (r !== "w" || S.selWheel !== id) { S.selected.clear(); S.selWheel = id; }
   if (r === "admin" && S.user === undefined) { view = { mount: (el) => (el.innerHTML = `<div class="loading">Loading…</div>`) }; }
-  else view = r === "closed" ? { mount: (el) => (el.innerHTML = `<div class="card banner"><h2>Nothing open right now</h2><p class="muted">Come back soon 🎄</p></div>`) } : r === "p" ? PageView(id) : r === "home" ? WheelsView() : r === "w" ? NumbersView(id) : r === "draw" ? DrawView(id) : !isAdm() ? AdminLoginView() : id ? WheelAdminView(id) : AdminView();
+  else view = r === "closed" ? { mount: (el) => (el.innerHTML = `<div class="card banner"><h2>Nothing open right now</h2><p class="muted">Come back soon 🎄</p></div>`) } : r === "welcome" ? WelcomeView() : r === "p" ? PageView(id) : r === "home" ? WheelsView() : r === "w" ? NumbersView(id) : r === "draw" ? DrawView(id) : !isAdm() ? AdminLoginView() : id ? WheelAdminView(id) : AdminView();
   $("#modalRoot").innerHTML = "";
   view.mount($("#view"));
   window.scrollTo(0, 0);
@@ -283,10 +305,10 @@ function renderNav() {
   const a = (r, label, on) => `<a href="#/${r}" class="${on ? "active" : ""}">${label}</a>`;
   const pend = isAdm() ? pendingReqs().length : 0;
   const pg = livePages().map((x) => a("p/" + encodeURIComponent(x.id), `${esc(x.icon)} ${esc(x.title)}`, routeName === "p" && routeId === x.id)).join("");
-  const wl = wheelsOn() ? a("home", "Wheels", routeName !== "admin" && routeName !== "p") : "";   // wheels OFF: gone from the bar (for everyone)
-  const html = wl + pg + (isAdm() ? a("admin", `Admin${pend ? `<span class="badge">${pend}</span>` : ""}`, routeName === "admin") : "") + installBtnHtml() + (isAdm() ? `<button id="logout" title="Log out">Log out</button>` : "");
+  const wl = wheelsOn() ? a("home", "Wheels", !["admin", "p", "welcome"].includes(routeName)) : "";   // wheels OFF: gone from the bar (for everyone)
+  const html = wl + pg + a("admin", `Admin${pend ? `<span class="badge">${pend}</span>` : ""}`, routeName === "admin")   /* always there: logged out it opens the admin login */ + installBtnHtml() + (isAdm() ? `<button id="logout" title="Log out">Log out</button>` : "");
   if (nav.dataset.h === html) return; nav.dataset.h = html; nav.innerHTML = html;
-  const lo = $("#logout"); if (lo) lo.onclick = async () => { if (await askConfirm("Log out of admin?", { ok: "Log out" })) { await api.signOut(); location.hash = "#/home"; } };
+  const lo = $("#logout"); if (lo) lo.onclick = async () => { if (await askConfirm("Log out of admin?", { ok: "Log out" })) { await api.signOut(); location.hash = "#/welcome"; } };
   bindInstall();
 }
 /* ---------------- install (PWA) ---------------- */
