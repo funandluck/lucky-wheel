@@ -245,7 +245,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.76.0/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
-<script src="common.js?v=20"></script>
+<script src="common.js?v=21"></script>
 <script>
 {
 const C=window.WD_CONFIG,sb=supabase.createClient(C.SUPABASE_URL,C.SUPABASE_ANON_KEY);
@@ -523,7 +523,7 @@ async function stopDouble(pick){
 
 /* Solde Carré: the series */
 function drawSeries(r){
-  const cs=(ser.cards||[]).slice(-5);
+  const cs=(ser.cards||[]).slice(-5);   // one row of 5 (a new row starts when it is full)
   const cells=[0,1,2,3,4].map(i=>cs[i]!=null?`<div class="${i===cs.length-1?'cur':''}">${WD.cardHTML(cs[i],i,r&&i===cs.length-1)}</div>`:`<div>${WD.cardHTML(null)}</div>`).join('');
   $('hand').innerHTML=`<div class="series"><div class="row">${cells}</div><div class="info">On the table: <b>${WD.coin}${WD.fmt(ser.stake)}</b></div></div>`;
 }
@@ -550,6 +550,11 @@ async function seriesNext(pick){
   if(data.result==='lose'){
     ser={...ser,cards:[...(ser.cards||[]),data.card],stake:0,can_next:false};drawSeries(true);phase='idle';lastWin=0;
     msg(`<span>${WD.cardName(data.card)}: you picked ${data.pick==='big'?'BIG':'SMALL'}, wrong. The win is lost. Deal again?</span>`);ui();return;
+  }
+  if(data.row_full&&data.row_full.length===5){
+    // the row of 5 is full: show it, then a new row starts with this card first and 4 closed
+    ser={...data,cards:data.row_full};drawSeries(true);
+    busy=true;await new Promise(r=>setTimeout(r,1400));busy=false;ser=data;
   }
   ser=data;drawSeries(true);
   let head=data.result==='win'?`<b class="win">${WD.cardName(data.card)} · x2!</b>`:`<b>${WD.cardName(data.card)} · same card</b>`;
