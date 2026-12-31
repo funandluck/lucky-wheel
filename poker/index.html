@@ -245,7 +245,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.76.0/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
-<script src="common.js?v=21"></script>
+<script src="common.js?v=22"></script>
 <script>
 {
 const C=window.WD_CONFIG,sb=supabase.createClient(C.SUPABASE_URL,C.SUPABASE_ANON_KEY);
@@ -289,7 +289,7 @@ function show(v){
   if(v!=='')stopDemo();else startDemo();
   scrollTo(0,0);
 }
-let lastView='';
+let lastView='',dblRate=0;   // dblRate: the player's own Joker Luck double up number, from the server
 const route=()=>{const v=location.hash.slice(1);
   if(lastView==='solde'&&v!=='solde'&&me)rpc('solde_leave');   // leaving Solde Carré: the double up goes back to normal
   lastView=v;show(v)};
@@ -435,7 +435,7 @@ function autoHold(h,rk){
 async function draw(){
   busy=true;ui();
   $('hand').querySelectorAll('.slot').forEach((el,i)=>{if(!held[i])el.innerHTML='<span class="tag">HELD</span>'+WD.cardHTML(null,i)});msg('<span>Drawing…</span>');
-  const {data,error}=await rpc('draw',{p_held:held});busy=false;
+  const {data,error}=await rpc('draw',{p_held:held});busy=false;if(data&&data.dbl_rate)dblRate=data.dbl_rate;
   if(error&&error.message==='slow_net'){phase='idle';msg(`<span>${WD.err(error)}</span>`);ui();await resume();return}
   if(error){msg(`<span>${WD.err(error)}</span>`);phase='idle';ui();return}
   const swap=[0,1,2,3,4].filter(i=>!held[i]);hand=data.hand;setScore(data.score);hit=data.rank;phase='idle';
@@ -462,14 +462,14 @@ let lastRank=-1;
 function startSB(){
   if(busy)return;phase='double';hit=-1;
   $('hand').innerHTML=`<div class="flip" style="grid-template-columns:1fr"><div><div class="lbl">DOUBLE UP ${WD.coin}${WD.fmt(lastWin*2)}</div><div id="flipCard">${WD.cardHTML(rndFace(),1)}</div></div></div>`;
-  const hard=lastRank>=0&&lastRank<=8;
-  msg(`<span><b style="font-size:inherit;color:var(--gold)">SMALL</b> = A to 6 · <b style="font-size:inherit;color:var(--gold)">BIG</b> = 8 to K · 7: no win, no loss.</span><div class="dblbar"><button class="go" id="smallBtn">SMALL</button><button class="go" id="bigBtn">BIG</button></div><div style="font-size:9px;color:var(--mute);margin-top:6px">${hard?'Double up from a Flush or higher: you win 35 times out of 100.':'Double up from a Straight or lower: random card, about 50/50.'}</div>`);
+  msg(`<span><b style="font-size:inherit;color:var(--gold)">SMALL</b> = A to 6 · <b style="font-size:inherit;color:var(--gold)">BIG</b> = 8 to K · 7: no win, no loss.</span><div class="dblbar"><button class="go" id="smallBtn">SMALL</button><button class="go" id="bigBtn">BIG</button></div><div style="font-size:9px;color:var(--mute);margin-top:6px">Joker Luck double up now: you win about <span id="dblRate">${dblRate||'…'}</span> times out of 100.</div>`);
+  if(!dblRate)rpc('joker_my_rate').then(({data})=>{if(data){dblRate=data;const e=document.getElementById('dblRate');if(e)e.textContent=data}});
   stopFlip();flipT=setInterval(()=>{const f=$('flipCard');if(f)f.innerHTML=WD.cardHTML(rndFace(),1)},70);
   $('smallBtn').onclick=()=>pickSB('small');$('bigBtn').onclick=()=>pickSB('big');ui();
 }
 async function pickSB(pick){
   if(busy)return;busy=true;document.querySelectorAll('#smallBtn,#bigBtn').forEach(b=>b.disabled=true);
-  const {data,error}=await rpc('double_mix',{p_pick:pick});busy=false;stopFlip();phase='idle';
+  const {data,error}=await rpc('double_mix',{p_pick:pick});busy=false;stopFlip();phase='idle';if(data&&data.dbl_rate)dblRate=data.dbl_rate;
   if(error){msg(`<span>${WD.err(error)}</span>`);ui();return}
   setScore(data.score);lastWin=data.won;
   $('hand').innerHTML=`<div class="flip" style="grid-template-columns:1fr"><div><div class="lbl">YOU PICKED ${pick==='big'?'BIG':'SMALL'}</div>${WD.cardHTML(data.card,0,true)}</div></div>`;
